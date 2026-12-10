@@ -89,20 +89,21 @@
   </style>
 </head>
 <body class="min-h-screen flex flex-col select-none bg-[#0d1117] text-slate-100">
-
-  <!-- HORNÍ STAVOVÁ LIŠTA DIS / PALUBNÍHO POČÍTAČE -->
-  <header class="bg-[#161d27] border-b-2 border-slate-700 px-2 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-30 shadow-lg">
-    
+  <header class="bg-[#1b2330] border-b-2 border-slate-700 px-3 py-2 flex flex-wrap items-center justify-between gap-2 shadow-md">
     <!-- Levá skupina: Přepínač režimů DIS / SMĚNÁŘ + Označení aktuálního vlaku -->
     <div class="flex items-center gap-2 flex-wrap">
       <div class="flex rounded-md overflow-hidden border border-slate-600 bg-slate-900 p-0.5">
-        <button id="tabBtnDis" onclick="switchTab('dis')" class="px-3 py-1.5 text-xs sm:text-sm font-extrabold tracking-wide rounded bg-blue-700 text-white transition flex items-center gap-1.5">
+        <button id="tabBtnDis" onclick="switchTab('dis')" class="px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-extrabold tracking-wide rounded bg-blue-700 text-white transition flex items-center gap-1.5">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"/></svg>
-          DIS / SJŘ (JÍZDA)
+          DIS / SJŘ
         </button>
-        <button id="tabBtnSmenar" onclick="switchTab('smenar')" class="px-3 py-1.5 text-xs sm:text-sm font-extrabold tracking-wide rounded text-slate-300 hover:text-white transition flex items-center gap-1.5">
+        <button id="tabBtnSmenar" onclick="switchTab('smenar')" class="px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-extrabold tracking-wide rounded text-slate-300 hover:text-white transition flex items-center gap-1.5">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
           SMĚNÁŘ (19. 12.)
+        </button>
+        <button id="tabBtnTrat" onclick="switchTab('trat')" class="px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-extrabold tracking-wide rounded text-slate-300 hover:text-white transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+          TRAŤ
         </button>
       </div>
 
@@ -110,7 +111,7 @@
       <div class="bg-slate-900 border border-slate-600 rounded-md px-3 py-1 flex items-center gap-2">
         <span class="text-[11px] uppercase text-slate-400 font-bold">Vlak:</span>
         <span id="hdrTrainNumber" class="font-mono font-extrabold text-base sm:text-lg text-amber-400">Os 29101</span>
-        <span id="hdrTrainDirBadge" class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-blue-900/70 text-blue-200 border border-blue-700">TAM</span>
+        <span id="hdrTrainDirBadge" class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-blue-900/70 text-blue-200 border border-blue-700">→ U HŘBITOVA</span>
       </div>
     </div>
 
@@ -158,6 +159,15 @@
     </div>
   </header>
 
+  <!-- STÁLÝ STAVOVÝ ŘÁDEK GPS TELEMETRIE PŘÍMO POD HORNÍ LIŠTOU -->
+  <div id="gpsTelemetryBox" class="bg-slate-900 border-b border-slate-700 px-3 py-1.5 text-xs font-mono flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2">
+      <span id="gpsStatusPill" class="px-2 py-0.5 rounded bg-amber-900/80 text-amber-300 border border-amber-600 font-bold text-[11px]">REŽIM SIMULACE</span>
+      <span class="text-slate-200 font-bold" id="gpsRawCoords">Pro živou polohu klikni nahoře na „GPS: Simulace“</span>
+    </div>
+    <div class="text-slate-300 font-semibold" id="gpsAccuracyInfo">Přesnost: — • Od trati: —</div>
+  </div>
+
   <!-- NOTIFIKAČNÍ LIŠTA (místo alert) -->
   <div id="toastBanner" class="hidden fixed bottom-4 right-4 z-50 bg-blue-800 border-2 border-blue-400 text-white px-4 py-2.5 rounded-lg shadow-2xl text-sm font-bold flex items-center gap-2">
     <span id="toastText">Zpráva</span>
@@ -188,41 +198,37 @@
         <div id="nextEventBanner" class="bg-slate-900 border-l-4 border-amber-400 rounded-r-md px-3 py-2 mb-2 flex items-center justify-between">
           <div>
             <div class="text-[10px] uppercase font-bold text-slate-400">Nejbližší bod před tebou</div>
-            <div id="nextEventName" class="text-sm sm:text-base font-extrabold text-white">Hranice areálu KŘD (Vmax 15)</div>
+            <div id="nextEventName" class="text-sm sm:text-base font-extrabold text-white">Černý most</div>
           </div>
           <div class="text-right">
-            <div id="nextEventDist" class="font-mono font-extrabold text-lg sm:text-xl text-amber-400">95 m</div>
+            <div id="nextEventDist" class="font-mono font-extrabold text-lg sm:text-xl text-amber-400">1 000 m</div>
             <div id="currentKmDisplay" class="font-mono text-[11px] text-slate-400">km 0,000</div>
           </div>
         </div>
       </div>
 
-      <!-- GRAFICKÝ SVISLÝ PRUH TRATI (ZDOLA NAHORU = VE SMĚRU JÍZDY) -->
+      <!-- GRAFICKÝ SVISLÝ PRUH TRATI: VOZIDLO STOJÍ DOLE, TRAŤ SE POSOUVÁ PROTI NĚMU -->
       <div class="relative flex-1 min-h-[340px] sm:min-h-[390px] bg-[#0b0f15] border border-slate-700 rounded-lg overflow-hidden my-1 select-none" id="trackStripContainer">
-        <!-- Pozadí kilometrické mřížky -->
-        <div class="absolute inset-0 pointer-events-none opacity-20" style="background-image: linear-gradient(to bottom, #475569 1px, transparent 1px); background-size: 100% 10%;"></div>
-
-        <!-- Levý sloupec rychlostních pásem (5 km/h vs 15 km/h) -->
-        <div id="speedBandColumn" class="absolute left-0 top-0 bottom-0 w-11 border-r border-slate-700 flex flex-col text-[10px] font-mono font-extrabold text-center">
-          <!-- Dynamicky vykresleno JS podle směru -->
+        <!-- Levý sloupec rychlostních pásem (pohybuje se spolu s tratí) -->
+        <div id="speedBandColumn" class="absolute left-0 top-0 bottom-0 w-11 border-r border-slate-700 overflow-hidden text-[10px] font-mono font-extrabold text-center">
+          <!-- Dynamicky vykresleno JS podle aktuální polohy -->
         </div>
 
-        <!-- Střední osa koleje -->
-        <div class="absolute left-[68px] sm:left-[76px] top-4 bottom-4 w-2.5 bg-slate-800 border-x border-slate-500 rounded-full">
-          <!-- Pražce -->
-          <div class="w-full h-full opacity-50" style="background-image: repeating-linear-gradient(to bottom, #94a3b8 0px, #94a3b8 2px, transparent 2px, transparent 10px);"></div>
+        <!-- Střední osa koleje s pohyblivými pražci -->
+        <div class="absolute left-[68px] sm:left-[76px] top-0 bottom-0 w-2.5 bg-slate-800 border-x border-slate-500">
+          <div id="movingSleepers" class="w-full h-full opacity-50" style="background-image: repeating-linear-gradient(to bottom, #94a3b8 0px, #94a3b8 2px, transparent 2px, transparent 12px);"></div>
         </div>
 
-        <!-- Vrstva traťových bodů (stanice, hranice areálu, přejezd, zastávka, zarážedlo) -->
+        <!-- Pohyblivá vrstva traťových bodů (ubíhá shora dolů k pevnému ukazateli vozidla) -->
         <div id="trackPointsLayer" class="absolute inset-0">
           <!-- Dynamicky vykresleno JS -->
         </div>
 
-        <!-- ŽIVÝ UKAZATEL POLOHY DREZÍNY (Žlutý DIS pruh + ikona drezíny) -->
-        <div id="drezinaMarker" class="absolute left-0 right-0 z-20 transition-all duration-150 ease-out pointer-events-none" style="bottom: 6%;">
-          <div class="mx-1 bg-yellow-500/95 text-slate-950 border-2 border-yellow-200 rounded px-2 py-1 shadow-[0_0_15px_rgba(234,179,8,0.65)] flex items-center justify-between">
+        <!-- PEVNÝ UKAZATEL VOZIDLA DOLE (STOJÍ NA MÍSTĚ, TRAŤ SE POSOUVÁ PROTI NĚMU) -->
+        <div id="drezinaMarker" class="absolute left-0 right-0 z-20 pointer-events-none" style="bottom: 14%;">
+          <div class="mx-1 bg-yellow-500/95 text-slate-950 border-2 border-yellow-200 rounded px-2 py-1 shadow-[0_0_15px_rgba(234,179,8,0.75)] flex items-center justify-between">
             <div class="flex items-center gap-1.5">
-              <span class="bg-slate-950 text-yellow-400 font-mono font-extrabold text-[11px] px-1.5 py-0.5 rounded">DREZÍNA</span>
+              <span id="markerVehicleBadge" class="bg-slate-950 text-yellow-400 font-mono font-extrabold text-[11px] px-1.5 py-0.5 rounded">VLAK 101</span>
               <span id="markerPosLabel" class="font-mono font-extrabold text-xs">km 0,000</span>
             </div>
             <div class="flex items-center gap-1 font-extrabold text-xs">
@@ -235,15 +241,9 @@
 
       <!-- Spodní ovládání simulace polohy (pro testování na stole nebo při výpadku GPS) -->
       <div class="bg-slate-900/90 border border-slate-700 rounded-lg p-2.5 mt-1">
-        <!-- Diagnostický řádek živého GPS signálu (ověření příjmu i mimo trať) -->
-        <div id="gpsTelemetryBox" class="hidden mb-2 px-2.5 py-1.5 rounded bg-emerald-950/60 border border-emerald-700/80 text-[11px] font-mono flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <span class="text-emerald-300 font-bold" id="gpsRawCoords">GPS: čekám na fix družic...</span>
-          <span class="text-slate-300" id="gpsAccuracyInfo">Přesnost: — • Odchylka od osy: —</span>
-        </div>
-
         <div class="flex items-center justify-between text-xs mb-1.5">
           <span class="font-bold text-slate-300 flex items-center gap-1">
-            <span id="simSliderLabel">Posuv polohy na trati (0,000 – 0,198 km):</span>
+            <span id="simSliderLabel">Posuv polohy po trati (0,000 – 0,312 km):</span>
           </span>
           <div class="flex items-center gap-1.5">
             <button id="btnAutoDrive" onclick="toggleAutoSimDrive()" class="px-2 py-0.5 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-[11px] transition">
@@ -254,27 +254,27 @@
             </button>
           </div>
         </div>
-        <input id="simSlider" type="range" min="0" max="198" value="0" step="1" class="w-full" oninput="onManualSliderChange(this.value)" />
+        <input id="simSlider" type="range" min="0" max="312" value="0" step="2" class="w-full" oninput="onManualSliderChange(this.value)" />
         <div class="flex justify-between text-[10px] font-mono text-slate-400 mt-1">
-          <span>0,000 Sendražice</span>
-          <span id="simSliderCrossingLabel">0,065 Přejezd</span>
-          <span id="simSliderEndLabel">0,198 Zarážedlo</span>
+          <span id="simSliderStartLabel">0,000 Sendražice</span>
+          <span id="simSliderMidLabel">0,140 Přejezd</span>
+          <span id="simSliderEndLabel">0,312 U Hřbitova</span>
         </div>
       </div>
     </section>
 
-    <!-- PRAVÝ PANEL (cca 61 % na tabletu): SEŠITOVÝ JÍZDNÍ ŘÁD VLAKU + NÁVAZNOSTI -->
-    <section class="w-full lg:w-[61%] bg-[#141a23] flex flex-col justify-between p-2.5 sm:p-4 overflow-y-auto dis-scroll">
+    <!-- PRAVÝ PANEL (cca 61 % na tabletu): ROZŠÍŘENÝ SEŠITOVÝ JÍZDNÍ ŘÁD VLAKU -->
+    <section class="w-full lg:w-[61%] bg-[#141a23] flex flex-col justify-between p-3 sm:p-4 overflow-y-auto dis-scroll">
       
-      <div>
+      <div class="flex-1 flex flex-col">
         <!-- Záhlaví sešitového jízdního řádu zvoleného vlaku -->
-        <div class="bg-[#1c2533] border border-slate-600 rounded-lg p-3 mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="bg-[#1c2533] border border-slate-600 rounded-lg p-3.5 mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <div class="flex items-center gap-2">
-              <span class="px-2 py-0.5 rounded bg-blue-700 text-white font-mono font-extrabold text-sm" id="sjrTrainTitle">Os 29101</span>
-              <span class="font-extrabold text-base sm:text-lg text-white" id="sjrRouteTitle">Kolín-Sendražice → Sendražice-Ovčárecká (U Hřbitova)</span>
+            <div class="flex items-center gap-2.5">
+              <span class="px-2.5 py-1 rounded bg-blue-700 text-white font-mono font-extrabold text-base sm:text-lg" id="sjrTrainTitle">Os 29101</span>
+              <span class="font-extrabold text-lg sm:text-xl text-white" id="sjrRouteTitle">Kolín-Sendražice → Sendražice-Ovčárecká (U Hřbitova)</span>
             </div>
-            <div class="text-xs text-slate-300 mt-1 flex flex-wrap gap-x-4 gap-y-1">
+            <div class="text-xs sm:text-sm text-slate-300 mt-1.5 flex flex-wrap gap-x-5 gap-y-1">
               <span>Datum: <strong class="text-white">So 19. 12. 2026 (Vánoční jízdy)</strong></span>
               <span>Strojvedoucí: <strong class="text-amber-300" id="sjrDriverName">Pavel Černík</strong></span>
               <span>Zácvik: <strong class="text-emerald-300" id="sjrTraineeName">Tomáš Novák</strong></span>
@@ -282,113 +282,44 @@
           </div>
 
           <!-- Přepínání předchozí / další vlak -->
-          <div class="flex items-center gap-1.5">
-            <button onclick="selectAdjacentTrain(-1)" class="px-3 py-2 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-extrabold text-white transition">
+          <div class="flex items-center gap-2">
+            <button onclick="selectAdjacentTrain(-1)" class="px-3.5 py-2.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs sm:text-sm font-extrabold text-white transition">
               ◀ Předchozí
             </button>
-            <button onclick="selectAdjacentTrain(1)" class="px-3 py-2 rounded-md bg-blue-700 hover:bg-blue-600 border border-blue-500 text-xs font-extrabold text-white transition">
+            <button onclick="selectAdjacentTrain(1)" class="px-3.5 py-2.5 rounded-md bg-blue-700 hover:bg-blue-600 border border-blue-500 text-xs sm:text-sm font-extrabold text-white transition">
               Další vlak ▶
             </button>
           </div>
         </div>
 
-        <!-- TABULKA SEŠITOVÉHO JÍZDNÍHO ŘÁDU (SJŘ) -->
-        <div class="border border-slate-600 rounded-lg overflow-hidden mb-3 bg-[#0f141c]">
-          <table class="w-full text-left border-collapse">
+        <!-- VĚTŠÍ TABULKA SEŠITOVÉHO JÍZDNÍHO ŘÁDU (SJŘ) -->
+        <div class="flex-1 border-2 border-slate-600 rounded-lg overflow-hidden mb-3 bg-[#0f141c] flex flex-col">
+          <table class="w-full text-left border-collapse flex-1">
             <thead>
-              <tr class="bg-[#1e293b] text-slate-300 text-[11px] sm:text-xs uppercase font-extrabold border-b border-slate-600">
-                <th class="py-2 px-2.5 border-r border-slate-700 w-16">km</th>
-                <th class="py-2 px-2.5 border-r border-slate-700">Dopravna / Traťový bod</th>
-                <th class="py-2 px-2.5 border-r border-slate-700 w-20 text-center">Příjezd</th>
-                <th class="py-2 px-2.5 border-r border-slate-700 w-20 text-center">Odjezd</th>
-                <th class="py-2 px-2.5 border-r border-slate-700 w-16 text-center">Vmax</th>
-                <th class="py-2 px-2.5 hidden sm:table-cell">Poznámka / Návaznost</th>
+              <tr class="bg-[#1e293b] text-slate-200 text-xs sm:text-sm uppercase font-extrabold border-b-2 border-slate-600">
+                <th class="py-3 px-3 border-r border-slate-700 w-20">km</th>
+                <th class="py-3 px-3 border-r border-slate-700">Dopravna / Traťový bod</th>
+                <th class="py-3 px-3 border-r border-slate-700 w-24 text-center">Příjezd</th>
+                <th class="py-3 px-3 border-r border-slate-700 w-24 text-center">Odjezd</th>
+                <th class="py-3 px-3 border-r border-slate-700 w-20 text-center">Vmax</th>
+                <th class="py-3 px-3 hidden sm:table-cell">Poznámka</th>
               </tr>
             </thead>
-            <tbody id="sjrTableBody" class="divide-y divide-slate-800 text-xs sm:text-sm font-medium">
+            <tbody id="sjrTableBody" class="divide-y divide-slate-800 text-sm sm:text-base font-medium">
               <!-- Dynamicky generované řádky SJŘ -->
             </tbody>
           </table>
         </div>
 
-        <!-- PROVOZNÍ POKYNY PRO ŘIDIČE DREZÍNY -->
-        <div class="bg-amber-950/40 border border-amber-700/70 rounded-lg p-2.5 mb-3 text-xs text-amber-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <!-- PROVOZNÍ POKYNY PRO STROJVEDOUCÍHO -->
+        <div class="bg-amber-950/40 border border-amber-700/70 rounded-lg p-3 text-xs sm:text-sm text-amber-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div class="flex items-start gap-2">
-            <span class="bg-amber-500 text-slate-950 font-extrabold px-1.5 py-0.5 rounded text-[11px] shrink-0">POZOR</span>
-            <span id="sjrOperationalNote">V areálu KŘD max. 5 km/h. Před přejezdem dávat výstrahu houkačkou! U Hřbitova zastavit min. 15 m před zarážedlem.</span>
+            <span class="bg-amber-500 text-slate-950 font-extrabold px-2 py-0.5 rounded text-xs shrink-0">POZOR</span>
+            <span id="sjrOperationalNote">V obvodu ŽST Kolín-Sendražice max. 5 km/h. Mimo areál max. 15 km/h, před přejezdem dávat výstrahu houkačkou!</span>
           </div>
-          <button onclick="markCurrentTrainCompleted()" class="px-3 py-1.5 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold text-xs shrink-0 transition">
+          <button onclick="markCurrentTrainCompleted()" class="px-3.5 py-2 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold text-xs sm:text-sm shrink-0 transition">
             ✓ Potvrdit odjetí spoje
           </button>
-        </div>
-      </div>
-
-      <!-- SPODNÍ PANEL: NÁVAZNOSTI NA HLAVNÍ VLAKY DO BÝCHOR A AUTOBUSY MHD -->
-      <div class="bg-[#101620] border border-slate-700 rounded-lg p-3">
-        <div class="flex items-center justify-between mb-2">
-          <h3 class="text-xs font-extrabold uppercase tracking-wider text-blue-300 flex items-center gap-1.5">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-            Návaznosti v Kolín-Sendražice &amp; Zastávka Ovčárecká
-          </h3>
-          <span class="text-[11px] text-slate-400">Trať 910 KŘD + MHD Kolín</span>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
-          <!-- Kmenové vlaky KŘD Kolín-Sendražice <-> Býchory -->
-          <div class="bg-slate-900/90 border border-slate-700 rounded p-2">
-            <div class="font-bold text-amber-400 mb-1.5 flex items-center justify-between">
-              <span>🚂 Vlaky KŘD (Sendražice ↔ Býchory)</span>
-              <span class="text-[10px] text-slate-400">Hlavní kolej</span>
-            </div>
-            <div class="space-y-1 font-mono text-[11px]">
-              <div class="flex justify-between border-b border-slate-800 pb-0.5">
-                <span class="text-white font-bold">Os 101 → Býchory</span>
-                <span class="text-emerald-400 font-bold">odj. 17:00</span>
-              </div>
-              <div class="flex justify-between border-b border-slate-800 pb-0.5">
-                <span class="text-white font-bold">Os 201 → Býchory</span>
-                <span class="text-emerald-400 font-bold">odj. 18:00</span>
-              </div>
-              <div class="flex justify-between border-b border-slate-800 pb-0.5">
-                <span class="text-slate-300">Os 102 ← z Býchor</span>
-                <span class="text-sky-400 font-bold">příj. 18:40</span>
-              </div>
-              <div class="flex justify-between border-b border-slate-800 pb-0.5">
-                <span class="text-white font-bold">Os 103 → Býchory</span>
-                <span class="text-emerald-400 font-bold">odj. 19:00</span>
-              </div>
-              <div class="flex justify-between">
-                <span class="text-slate-300">Os 202 / 104 ← z Býchor</span>
-                <span class="text-sky-400 font-bold">19:40 / 20:40</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Návazné autobusy MHD Kolín (Sendražice, Ovčárecká) -->
-          <div class="bg-slate-900/90 border border-slate-700 rounded p-2">
-            <div class="font-bold text-sky-400 mb-1.5 flex items-center justify-between">
-              <span>🚌 Autobusy MHD (zast. Ovčárecká)</span>
-              <span class="text-[10px] text-slate-400">Takt :15 / :45</span>
-            </div>
-            <div class="space-y-1 text-[11px]">
-              <div class="flex justify-between border-b border-slate-800 pb-0.5">
-                <span class="text-slate-200">Příjezd BUS od Kolín, nádraží</span>
-                <span class="font-mono text-emerald-400 font-bold">vždy v :13 a :43</span>
-              </div>
-              <div class="flex justify-between border-b border-slate-800 pb-0.5">
-                <span class="text-amber-300 font-semibold">↳ Odjezd drezíny ke Hřbitovu</span>
-                <span class="font-mono text-amber-300 font-bold">v :17 a :47 (+4 min)</span>
-              </div>
-              <div class="flex justify-between border-b border-slate-800 pb-0.5">
-                <span class="text-slate-200">Příjezd drezíny zpět do Sendražic</span>
-                <span class="font-mono text-sky-300 font-bold">v :11, :26, :41, :56</span>
-              </div>
-              <div class="flex justify-between">
-                <span class="text-sky-300 font-semibold">↳ Odjezd BUS směr centrum / vlaky</span>
-                <span class="font-mono text-sky-300 font-bold">v :15 a :45 / vlak :00</span>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
 
@@ -396,405 +327,668 @@
   </main>
 
   <!-- ===================================================================== -->
-  <!-- POHLED 2: SMĚNÁŘ ČETY NA ŠICHTU 19. 12. 2026 (15MIN TAKT + OTEVŘENÍ JŘ) -->
+  <!-- POHLED 2: SMĚNÁŘ (ŠICHTA NA 19. 12. 2026) -->
   <!-- ===================================================================== -->
   <main id="viewSmenar" class="hidden flex-1 flex-col p-3 sm:p-5 max-w-7xl w-full mx-auto">
     
-    <!-- Hlavička směnáře pro konkrétní den 19. 12. 2026 -->
-    <div class="bg-[#161e2b] border border-slate-700 rounded-xl p-4 mb-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-lg">
+    <!-- Horní lišta směnáře -->
+    <div class="bg-[#161e2b] border border-slate-700 rounded-xl p-4 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg">
       <div>
         <div class="flex items-center gap-2.5 flex-wrap">
-          <span class="px-2.5 py-1 rounded-md bg-amber-500 text-slate-950 font-extrabold text-xs uppercase tracking-wider">ŠICHTA VÁNOČNÍ JÍZDY</span>
-          <h1 class="text-lg sm:text-xl font-extrabold text-white">Sobota 19. 12. 2026 – Obsazení drezíny KŘD</h1>
+          <span class="px-2.5 py-1 rounded-md bg-amber-500 text-slate-950 font-extrabold text-xs uppercase tracking-wider">SMĚNÁŘ KŘD • 19. 12. 2026</span>
+          <h1 class="text-lg sm:text-xl font-extrabold text-white">Vánoční jízdy drezínou (Kolín-Sendražice ↔ U Hřbitova)</h1>
         </div>
         <p class="text-xs sm:text-sm text-slate-300 mt-1">
-          Úsek: <strong class="text-white">Kolín-Sendražice ↔ Sendražice-Ovčárecká (U Hřbitova)</strong> • Takt <strong class="text-amber-300">15 minut</strong> s přestupní vazbou na vlaky do Býchor (:00) i autobusy MHD (:15 / :45).
+          Interval 15 minut • Kliknutím na <strong class="text-blue-400">OTEVŘÍT JŘ ▶</strong> načteš konkrétní spoj přímo do palubního displeje DIS.
         </p>
       </div>
 
-      <!-- Rychlé hromadné obsazení čety -->
-      <div class="bg-slate-900 border border-slate-700 rounded-lg p-2.5 flex flex-wrap items-end gap-2">
-        <div>
-          <label class="block text-[10px] uppercase font-bold text-slate-400 mb-0.5">Strojvedoucí</label>
-          <input id="bulkDriverInput" type="text" value="Pavel Černík" class="bg-slate-800 border border-slate-600 rounded px-2.5 py-1 text-xs font-bold text-white w-36 focus:outline-none focus:border-blue-500" />
-        </div>
-        <div>
-          <label class="block text-[10px] uppercase font-bold text-slate-400 mb-0.5">Zácvik</label>
-          <input id="bulkTraineeInput" type="text" value="Tomáš Novák" class="bg-slate-800 border border-slate-600 rounded px-2.5 py-1 text-xs font-bold text-white w-36 focus:outline-none focus:border-blue-500" />
-        </div>
-        <button onclick="applyCrewToAll()" class="px-3 py-1.5 rounded bg-blue-700 hover:bg-blue-600 text-white text-xs font-extrabold transition">
-          Propsat na celou směnu
-        </button>
-        <button onclick="resetCrewToDefault()" class="px-3 py-1.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-bold transition" title="Obnovit výchozí četu Pavel Černík a Tomáš Novák">
-          Výchozí četa
+      <button onclick="openAddShiftModal()" class="px-4 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow-lg flex items-center gap-2 transition self-start sm:self-auto">
+        <span class="text-xl leading-none font-black">+</span>
+        Přidat šichtu
+      </button>
+    </div>
+
+    <!-- Seznam vytvořených šichet -->
+    <div id="shiftsContainer" class="space-y-4">
+      <!-- Dynamicky generované karty šichet -->
+    </div>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- POHLED 3: TRAŤ (CELOOBRAZOVKOVÉ TRAŤOVÉ POMĚRY PODLE GPS BEZ ŠICHTY) -->
+  <!-- ===================================================================== -->
+  <main id="viewTrat" class="hidden flex-1 flex-col p-3 sm:p-4 max-w-6xl w-full mx-auto">
+    
+    <!-- Horní lišta výběru trati a směru -->
+    <div class="bg-[#161e2b] border border-slate-700 rounded-xl p-3 sm:p-4 mb-3 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-lg">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span class="px-2.5 py-1 rounded bg-sky-600 text-white font-extrabold text-xs uppercase tracking-wider">REŽIM TRAŤ (GPS)</span>
+        <select id="tratLineSelect" onchange="onTratLineChange(this.value)" class="bg-slate-900 border-2 border-slate-600 rounded-lg px-3 py-1.5 text-sm sm:text-base font-extrabold text-white focus:outline-none focus:border-sky-500">
+          <option value="BYCHORY">Trať 910: Kolín-Sendražice ↔ Býchory (4,5 km)</option>
+          <option value="DREZINA">Kusá kolej: Kolín-Sendražice ↔ U Hřbitova (0,312 km)</option>
+        </select>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="flipTratDirection()" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs sm:text-sm font-extrabold text-amber-300 flex items-center gap-1.5 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/></svg>
+          <span id="tratDirBtnLabel">Směr: Kolín → Býchory</span>
         </button>
       </div>
     </div>
 
-    <!-- Tabulka všech vlaků drezíny na 19. 12. 2026 -->
-    <div class="bg-[#121822] border border-slate-700 rounded-xl overflow-hidden shadow-xl">
-      <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse">
-          <thead>
-            <tr class="bg-[#1d2736] text-slate-300 text-xs uppercase font-extrabold border-b border-slate-600">
-              <th class="py-3 px-3">Vlak</th>
-              <th class="py-3 px-3">Trasa a směr</th>
-              <th class="py-3 px-3 text-center">Odjezd</th>
-              <th class="py-3 px-3 text-center">Příjezd</th>
-              <th class="py-3 px-3">Návaznost (Vlak / BUS)</th>
-              <th class="py-3 px-3">Strojvedoucí</th>
-              <th class="py-3 px-3">Zácvik</th>
-              <th class="py-3 px-3 text-right">Palubní JŘ</th>
-            </tr>
-          </thead>
-          <tbody id="smenarTableBody" class="divide-y divide-slate-800 text-xs sm:text-sm">
-            <!-- Dynamicky generováno JS -->
-          </tbody>
-        </table>
+    <!-- Výstražný informační pruh přes celou šířku: Nejbližší bod před vozidlem -->
+    <div class="bg-slate-900 border-l-4 border-amber-400 rounded-r-xl px-4 py-3 mb-3 flex items-center justify-between shadow-md">
+      <div>
+        <div class="text-xs uppercase font-bold text-slate-400">Nejbližší traťový bod / omezení před tebou</div>
+        <div id="tratNextEventName" class="text-lg sm:text-xl font-extrabold text-white">Hranice areálu KŘD</div>
+      </div>
+      <div class="text-right">
+        <div id="tratNextEventDist" class="font-mono font-extrabold text-2xl sm:text-3xl text-amber-400">102 m</div>
+        <div id="tratCurrentKmDisplay" class="font-mono text-xs sm:text-sm text-slate-400">km 0,000</div>
+      </div>
+    </div>
+
+    <!-- CELOOBRAZOVKOVÝ SVISLÝ PRUH TRATI -->
+    <div class="relative flex-1 min-h-[420px] bg-[#0b0f15] border-2 border-slate-700 rounded-xl overflow-hidden mb-3 select-none shadow-2xl">
+      <!-- Levý sloupec rychlostních pásem -->
+      <div id="tratSpeedBandColumn" class="absolute left-0 top-0 bottom-0 w-16 sm:w-20 border-r border-slate-700 overflow-hidden text-xs sm:text-sm font-mono font-extrabold text-center"></div>
+
+      <!-- Střední osa koleje s pohyblivými pražci -->
+      <div class="absolute left-[96px] sm:left-[120px] top-0 bottom-0 w-3.5 bg-slate-800 border-x border-slate-500">
+        <div id="tratMovingSleepers" class="w-full h-full opacity-55" style="background-image: repeating-linear-gradient(to bottom, #94a3b8 0px, #94a3b8 2px, transparent 2px, transparent 14px);"></div>
+      </div>
+
+      <!-- Pohyblivá vrstva traťových bodů -->
+      <div id="tratPointsLayer" class="absolute inset-0"></div>
+
+      <!-- PEVNÝ UKAZATEL VOZIDLA DOLE -->
+      <div class="absolute left-0 right-0 z-20 pointer-events-none" style="bottom: 14%;">
+        <div class="mx-2 sm:mx-4 bg-yellow-500/95 text-slate-950 border-2 border-yellow-200 rounded-lg px-3 py-2 shadow-[0_0_20px_rgba(234,179,8,0.8)] flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="bg-slate-950 text-yellow-400 font-mono font-extrabold text-xs sm:text-sm px-2 py-0.5 rounded">VOZIDLO GPS</span>
+            <span id="tratMarkerPosLabel" class="font-mono font-extrabold text-sm sm:text-base">km 0,000</span>
+          </div>
+          <div class="flex items-center gap-1.5 font-extrabold text-xs sm:text-sm">
+            <span>▲</span>
+            <span id="tratMarkerStatusText">PŘIPRAVEN</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Spodní posuvník pro ruční kontrolu celé trati -->
+    <div class="bg-slate-900/95 border border-slate-700 rounded-xl p-3">
+      <div class="flex items-center justify-between text-xs sm:text-sm mb-1.5">
+        <span class="font-bold text-slate-300" id="tratSliderLabel">Posuv po trati (0,000 – 4,500 km):</span>
+        <div class="flex items-center gap-2">
+          <button id="btnTratAutoDrive" onclick="toggleAutoSimDrive()" class="px-3 py-1 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs transition">
+            ▶ Test jízdy
+          </button>
+          <button onclick="resetTratPosition()" class="px-3 py-1 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold text-xs transition">
+            Reset
+          </button>
+        </div>
+      </div>
+      <input id="tratSimSlider" type="range" min="0" max="4500" value="0" step="5" class="w-full" oninput="onTratSliderChange(this.value)" />
+      <div class="flex justify-between text-[11px] font-mono text-slate-400 mt-1">
+        <span id="tratSliderStartLabel">0,000 Kolín-Sendražice</span>
+        <span id="tratSliderMidLabel">2,200 Výrovna</span>
+        <span id="tratSliderEndLabel">4,500 Býchory</span>
       </div>
     </div>
 
   </main>
 
+  <!-- MODÁLNÍ OKNO PRO VYTVOŘENÍ NOVÉ ŠICHTY (+ PŘIDAT ŠICHTU) -->
+  <div id="addShiftModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#18202c] border-2 border-slate-600 rounded-xl max-w-lg w-full p-5 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-700 pb-3 mb-4">
+        <h2 class="text-lg font-extrabold text-white flex items-center gap-2">
+          <span class="w-6 h-6 rounded bg-emerald-600 text-white flex items-center justify-center font-black">+</span>
+          Nová šichta na 19. 12. 2026
+        </h2>
+        <button onclick="closeAddShiftModal()" class="text-slate-400 hover:text-white text-xl font-bold px-2">✕</button>
+      </div>
+
+      <div class="space-y-3 text-xs sm:text-sm">
+        <div>
+          <label class="block font-bold text-slate-300 mb-1">Název šichty / Turnus</label>
+          <input id="newShiftTitle" type="text" placeholder="např. Vánoční jízdy drezínou (19. 12. 2026)" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white font-bold focus:outline-none focus:border-blue-500" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-300 mb-1">Datum šichty</label>
+            <input id="newShiftDate" type="date" value="2026-12-19" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white font-bold focus:outline-none focus:border-blue-500" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-300 mb-1">Strojvedoucí</label>
+            <input id="newShiftDriver" type="text" value="Pavel Černík" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white font-bold focus:outline-none focus:border-blue-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-300 mb-1">Zácvik / Pomocník (volitelné)</label>
+          <input id="newShiftTrainee" type="text" value="Tomáš Novák" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white font-bold focus:outline-none focus:border-blue-500" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-300 mb-1">Předvyplnit spoje drezíny</label>
+          <select id="newShiftPreset" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white font-bold focus:outline-none focus:border-blue-500">
+            <option value="DREZINA_ALL">Všechny spoje Drezína U Hřbitova (Os 29101–29130)</option>
+            <option value="EMPTY">Prázdná šichta (spoje si přidám ručně)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 mt-5 pt-3 border-t border-slate-700">
+        <button onclick="closeAddShiftModal()" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold text-xs sm:text-sm">Zrušit</button>
+        <button onclick="createNewShift()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs sm:text-sm">Vytvořit šichtu</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
-    // 1. GEOMETRIE TRATI A SKUTEČNÉ GPS BODY (POLYLINE PO REÁLNÉ KOLEJI)
+    // 1. DEFINICE TRATI DREZÍNY A HLAVNÍ TRATI 910 (Z DOKUMENTU "POLOHY DOPRAVEN NA KŘD")
     // =========================================================================
-    // Skutečné zaměřené GPS souřadnice z Mapy.cz:
-    const GPS_WAYPOINTS = {
-      platform:  { lat: 50.0526358, lon: 15.2240839 }, // ŽST Kolín-Sendražice (nástupiště)
-      yardLimit: { lat: 50.0519878, lon: 15.2230750 }, // Hranice areálu KŘD (5 / 15 km/h)
-      crossing:  { lat: 50.0517103, lon: 15.2227544 }, // Železniční přejezd (cyklostezka 4348)
-      bumper:    { lat: 50.0502603, lon: 15.2214236 }  // Zarážedlo (konec kusé koleje)
-    };
-
-    // Přesný Haversine výpočet vzdálenosti mezi dvěma GPS body v kilometrech
     function haversineDistanceKm(p1, p2) {
-      const R = 6371.0; // Poloměr Země v km
+      const R = 6371.0;
       const toRad = (deg) => (deg * Math.PI) / 180;
       const dLat = toRad(p2.lat - p1.lat);
       const dLon = toRad(p2.lon - p1.lon);
       const lat1 = toRad(p1.lat);
       const lat2 = toRad(p2.lat);
-
-      const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-                Math.cos(lat1) * Math.cos(lat2) *
-                Math.sin(dLon / 2) * Math.sin(dLon / 2);
-      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-      return R * c;
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+      return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
     }
 
-    // Délky jednotlivých úseků po skutečné geometrii koleje:
-    const SEG_1_KM = haversineDistanceKm(GPS_WAYPOINTS.platform, GPS_WAYPOINTS.yardLimit); // ~0,102 km
-    const SEG_2_KM = haversineDistanceKm(GPS_WAYPOINTS.yardLimit, GPS_WAYPOINTS.crossing); // ~0,038 km
-    const SEG_3_KM = haversineDistanceKm(GPS_WAYPOINTS.crossing, GPS_WAYPOINTS.bumper);    // ~0,187 km
+    function buildLineFromOrderedPoints(id, name, yardKm, yardVmax, lineVmax, rawPoints) {
+      const points = [];
+      const segments = [];
+      let cumKm = 0;
 
-    const YARD_LIMIT_KM   = Number(SEG_1_KM.toFixed(3));
-    const CROSSING_KM     = Number((SEG_1_KM + SEG_2_KM).toFixed(3));
-    const TRACK_LENGTH_KM = Number((SEG_1_KM + SEG_2_KM + SEG_3_KM).toFixed(3));
-    // Zastávka Sendražice-Ovčárecká (U Hřbitova) leží 15 m (0,015 km) před zarážedlem
-    const STOP_KM         = Number(Math.max(CROSSING_KM + 0.010, TRACK_LENGTH_KM - 0.015).toFixed(3));
+      for (let i = 0; i < rawPoints.length; i++) {
+        if (i > 0) {
+          const segLen = haversineDistanceKm(rawPoints[i - 1].gps, rawPoints[i].gps);
+          segments.push({
+            start: rawPoints[i - 1].gps,
+            end: rawPoints[i].gps,
+            startKm: Number(cumKm.toFixed(3)),
+            lenKm: segLen
+          });
+          cumKm += segLen;
+        }
+        points.push({
+          ...rawPoints[i],
+          km: Number(cumKm.toFixed(3))
+        });
+      }
 
-    // Výpočet GPS souřadnic zastávky U Hřbitova 15 m před zarážedlem na posledním úseku
-    const stopRatioOnSeg3 = (SEG_3_KM - 0.015) / SEG_3_KM;
-    const STOP_GPS = {
-      lat: Number((GPS_WAYPOINTS.crossing.lat + (GPS_WAYPOINTS.bumper.lat - GPS_WAYPOINTS.crossing.lat) * stopRatioOnSeg3).toFixed(7)),
-      lon: Number((GPS_WAYPOINTS.crossing.lon + (GPS_WAYPOINTS.bumper.lon - GPS_WAYPOINTS.crossing.lon) * stopRatioOnSeg3).toFixed(7))
+      const totalKm = Number(cumKm.toFixed(3));
+      const midPt = points[Math.floor(points.length / 2)];
+      return {
+        id,
+        name,
+        totalKm,
+        yardKm: Number(yardKm.toFixed(3)),
+        yardVmax,
+        lineVmax,
+        startLabel: `0,000 ${points[0].shortName}`,
+        midLabel: `${midPt.km.toFixed(3).replace('.', ',')} ${midPt.shortName}`,
+        endLabel: `${totalKm.toFixed(3).replace('.', ',')} ${points[points.length - 1].shortName}`,
+        points,
+        segments
+      };
+    }
+
+    // Přesné GPS body z Google Dokumentu "Polohy dopraven na KŘD":
+    // Úsek 1: Kolín-Sendražice -> Hranice areálu 1 -> Přejezd -> Sendražice, u hřbitova (zarážedlo)
+    const DREZINA_RAW_POINTS = [
+      { gps: { lat: 50.0526481, lon: 15.2241669 }, name: 'ŽST Kolín-Sendražice', shortName: 'Sendražice', type: 'station', vmaxAfter: 5, note: 'Výchozí stanice (5 km/h v areálu)' },
+      { gps: { lat: 50.0519856, lon: 15.2230556 }, name: 'Hranice areálu 1', shortName: 'Hranice areálu 1', type: 'limit', vmaxAfter: 15, note: 'Změna Vmax: 5 / 15 km/h' },
+      { gps: { lat: 50.0517183, lon: 15.2227378 }, name: 'Železniční přejezd (cyklostezka)', shortName: 'Přejezd', type: 'crossing', vmaxAfter: 15, note: 'Dávat výstrahu houkačkou!' },
+      { gps: { lat: 50.0502694, lon: 15.2214311 }, name: 'Sendražice, u hřbitova (zarážedlo)', shortName: 'U hřbitova', type: 'station', vmaxAfter: 0, note: 'Cílová zastávka / konec koleje' }
+    ];
+
+    const DREZINA_LINE = buildLineFromOrderedPoints(
+      'DREZINA',
+      'Kusá kolej: Kolín-Sendražice – Sendražice, u hřbitova',
+      haversineDistanceKm(DREZINA_RAW_POINTS[0].gps, DREZINA_RAW_POINTS[1].gps),
+      5,
+      15,
+      DREZINA_RAW_POINTS
+    );
+
+    const D_YARD_KM = DREZINA_LINE.points[1].km;
+    const D_CROSS_KM = DREZINA_LINE.points[2].km;
+    const D_STOP_KM = DREZINA_LINE.points[3].km;
+
+    // Úsek 2: Hlavní trať 910 (Kolín-Sendražice -> Černý most -> Výrovna -> Mlýnek -> Býchory)
+    const BYCHORY_RAW_POINTS = [
+      { gps: { lat: 50.0526481, lon: 15.2241669 }, name: 'ŽST Kolín-Sendražice', shortName: 'Sendražice', type: 'station', vmaxAfter: 5, note: 'Výchozí stanice KŘD' },
+      { gps: { lat: 50.0529800, lon: 15.2245200 }, name: 'Přejezd (výjezd z areálu)', shortName: 'Přejezd 1', type: 'crossing', vmaxAfter: 5, note: 'Dávat výstrahu houkačkou!' },
+      { gps: { lat: 50.0530508, lon: 15.2246258 }, name: 'Hranice areálu 2', shortName: 'Hranice areálu 2', type: 'limit', vmaxAfter: 25, note: 'V areálu 5 km/h, mimo areál 25 km/h' },
+      { gps: { lat: 50.0536200, lon: 15.2303000 }, name: 'Přejezd (před Černým mostem)', shortName: 'Přejezd 2', type: 'crossing', vmaxAfter: 25, note: 'Dávat výstrahu houkačkou!' },
+      { gps: { lat: 50.0536650, lon: 15.2313756 }, name: 'Černý most', shortName: 'Černý most', type: 'station', vmaxAfter: 25, note: 'Zastávka na znamení' },
+      { gps: { lat: 50.0536500, lon: 15.2319700 }, name: 'Přejezd (za Černým mostem)', shortName: 'Přejezd 3', type: 'crossing', vmaxAfter: 25, note: 'Dávat výstrahu houkačkou!' },
+      { gps: { lat: 50.0527639, lon: 15.2418406 }, name: 'Přejezd (traťový úsek)', shortName: 'Přejezd 4', type: 'crossing', vmaxAfter: 25, note: 'Dávat výstrahu houkačkou!' },
+      { gps: { lat: 50.0532286, lon: 15.2521453 }, name: 'Přejezd (před Výrovnou 1)', shortName: 'Přejezd 5', type: 'crossing', vmaxAfter: 25, note: 'Dávat výstrahu houkačkou!' },
+      { gps: { lat: 50.0528800, lon: 15.2534200 }, name: 'Přejezd (před Výrovnou 2)', shortName: 'Přejezd 6', type: 'crossing', vmaxAfter: 25, note: 'Dávat výstrahu houkačkou!' },
+      { gps: { lat: 50.0527947, lon: 15.2552161 }, name: 'Výrovna', shortName: 'Výrovna', type: 'station', vmaxAfter: 25, note: 'Výhybna a zastávka na znamení' },
+      { gps: { lat: 50.0534669, lon: 15.2569050 }, name: 'Přejezd (za Výrovnou 1)', shortName: 'Přejezd 7', type: 'crossing', vmaxAfter: 25, note: 'Dávat výstrahu houkačkou!' },
+      { gps: { lat: 50.0536961, lon: 15.2574156 }, name: 'Přejezd (za Výrovnou 2)', shortName: 'Přejezd 8', type: 'crossing', vmaxAfter: 25, note: 'Dávat výstrahu houkačkou!' },
+      { gps: { lat: 50.0545319, lon: 15.2592494 }, name: 'Přejezd (před Mlýnkem)', shortName: 'Přejezd 9', type: 'crossing', vmaxAfter: 25, note: 'Dávat výstrahu houkačkou!' },
+      { gps: { lat: 50.0566969, lon: 15.2661861 }, name: 'Mlýnek', shortName: 'Mlýnek', type: 'station', vmaxAfter: 25, note: 'Zastávka na znamení' },
+      { gps: { lat: 50.0577900, lon: 15.2672400 }, name: 'Přejezd (za Mlýnkem 1)', shortName: 'Přejezd 10', type: 'crossing', vmaxAfter: 25, note: 'Dávat výstrahu houkačkou!' },
+      { gps: { lat: 50.0612450, lon: 15.2717375 }, name: 'Přejezd (před Býchorami)', shortName: 'Přejezd 11', type: 'crossing', vmaxAfter: 25, note: 'Dávat výstrahu houkačkou!' },
+      { gps: { lat: 50.0617436, lon: 15.2718483 }, name: 'ŽST Býchory', shortName: 'Býchory', type: 'station', vmaxAfter: 0, note: 'Konečná stanice Kolínské řepařské drážky' }
+    ];
+
+    const BYCHORY_LINE = buildLineFromOrderedPoints(
+      'BYCHORY',
+      'Trať 910: Kolín-Sendražice – Výrovna – Mlýnek – Býchory',
+      haversineDistanceKm(BYCHORY_RAW_POINTS[0].gps, BYCHORY_RAW_POINTS[2].gps),
+      5,
+      25,
+      BYCHORY_RAW_POINTS
+    );
+
+    const LINES_CONFIG = {
+      DREZINA: DREZINA_LINE,
+      BYCHORY: BYCHORY_LINE
     };
 
-    // Významné body na trati s reálnou kilometráží i zaměřenými GPS souřadnicemi
-    const TRACK_POINTS = [
-      {
-        km: 0.000,
-        gps: GPS_WAYPOINTS.platform,
-        name: 'ŽST Kolín-Sendražice',
-        shortName: 'Sendražice',
-        type: 'station',
-        vmaxAfter: 5,
-        note: 'Výchozí stanice, přestup Býchory'
-      },
-      {
-        km: YARD_LIMIT_KM,
-        gps: GPS_WAYPOINTS.yardLimit,
-        name: 'Hranice areálu KŘD',
-        shortName: 'Areál KŘD',
-        type: 'limit',
-        vmaxAfter: 15,
-        note: 'Změna Vmax: 5 / 15 km/h'
-      },
-      {
-        km: CROSSING_KM,
-        gps: GPS_WAYPOINTS.crossing,
-        name: 'Železniční přejezd (cyklo 4348)',
-        shortName: 'Přejezd',
-        type: 'crossing',
-        vmaxAfter: 15,
-        note: 'Dávat výstrahu houkačkou!'
-      },
-      {
-        km: STOP_KM,
-        gps: STOP_GPS,
-        name: 'Sendražice-Ovčárecká (U Hřbitova)',
-        shortName: 'U Hřbitova',
-        type: 'stop',
-        vmaxAfter: 15,
-        note: 'Zastávka pro výstup/nástup'
-      },
-      {
-        km: TRACK_LENGTH_KM,
-        gps: GPS_WAYPOINTS.bumper,
-        name: 'Konec koleje – Zarážedlo',
-        shortName: 'Zarážedlo',
-        type: 'bumper',
-        vmaxAfter: 0,
-        note: 'Šturc – zastavit min. 15 m před!'
-      }
-    ];
-
-    // Seznam lomených úseků koleje pro přesnou projekci GPS polohy
-    const TRACK_SEGMENTS = [
-      { start: GPS_WAYPOINTS.platform,  end: GPS_WAYPOINTS.yardLimit, startKm: 0.000,         lenKm: SEG_1_KM },
-      { start: GPS_WAYPOINTS.yardLimit, end: GPS_WAYPOINTS.crossing,  startKm: YARD_LIMIT_KM, lenKm: SEG_2_KM },
-      { start: GPS_WAYPOINTS.crossing,  end: GPS_WAYPOINTS.bumper,    startKm: CROSSING_KM,   lenKm: SEG_3_KM }
-    ];
-
     // =========================================================================
-    // 2. DATA JÍZDNÍHO ŘÁDU A SMĚNÁŘE PRO DEN 19. 12. 2026 (15MIN TAKT)
+    // 2. DATABÁZE SPOJŮ DREZÍNY (19. 12. 2026, INTERVAL 15 MINUT, AŽ DO CCA 22:00)
     // =========================================================================
-    // Takt 15 minut navazující na vlaky do Býchor (:00) a autobusy MHD na Ovčárecké (:15 a :45)
-    function generateDaySchedule() {
-      const slots = [
-        { outDep: '16:17', outArr: '16:21', backDep: '16:22', backArr: '16:26', connOut: 'BUS MHD 16:13 → přestup na Os 101 (17:00)', connBack: 'Přípoj k BUS 16:45 a Os 101 (17:00)' },
-        { outDep: '16:32', outArr: '16:36', backDep: '16:37', backArr: '16:41', connOut: 'Odvoz ke hřbitovu před vlakem 17:00', connBack: 'Přestup na BUS 16:45 a Os 101 → Býchory (17:00)' },
-        { outDep: '16:47', outArr: '16:51', backDep: '16:52', backArr: '16:56', connOut: 'BUS MHD 16:43 → přestup na drezínu', connBack: 'Hlavní přípoj na Os 101 → Býchory (odj. 17:00)' },
-        { outDep: '17:02', outArr: '17:06', backDep: '17:07', backArr: '17:11', connOut: 'Po odjezdu Os 101 (17:00)', connBack: 'Přestup na BUS MHD 17:15 směr Kolín' },
-        { outDep: '17:17', outArr: '17:21', backDep: '17:22', backArr: '17:26', connOut: 'BUS MHD 17:13 → přestup na drezínu', connBack: 'Taktový spoj (15 min)' },
-        { outDep: '17:32', outArr: '17:36', backDep: '17:37', backArr: '17:41', connOut: 'Odvoz ke hřbitovu před vlakem 18:00', connBack: 'Přestup na BUS 17:45 a Os 201 → Býchory (18:00)' },
-        { outDep: '17:47', outArr: '17:51', backDep: '17:52', backArr: '17:56', connOut: 'BUS MHD 17:43 → přestup na drezínu', connBack: 'Hlavní přípoj na Os 201 → Býchory (odj. 18:00)' },
-        { outDep: '18:02', outArr: '18:06', backDep: '18:07', backArr: '18:11', connOut: 'Po odjezdu Os 201 (18:00)', connBack: 'Přestup na BUS MHD 18:15 směr Kolín' },
-        { outDep: '18:17', outArr: '18:21', backDep: '18:22', backArr: '18:26', connOut: 'BUS MHD 18:13 → přestup na drezínu', connBack: 'Taktový spoj (15 min)' },
-        { outDep: '18:32', outArr: '18:36', backDep: '18:37', backArr: '18:41', connOut: 'Odvoz ke hřbitovu před příjezdem Os 102', connBack: 'Křižování s Os 102 z Býchor (příj. 18:40) + BUS 18:45' },
-        { outDep: '18:47', outArr: '18:51', backDep: '18:52', backArr: '18:56', connOut: 'Přípoj od Os 102 (18:40) a BUS 18:43', connBack: 'Hlavní přípoj na Os 103 → Býchory (odj. 19:00)' },
-        { outDep: '19:02', outArr: '19:06', backDep: '19:07', backArr: '19:11', connOut: 'Po odjezdu Os 103 (19:00)', connBack: 'Přestup na BUS MHD 19:15 směr Kolín' },
-        { outDep: '19:17', outArr: '19:21', backDep: '19:22', backArr: '19:26', connOut: 'BUS MHD 19:13 → přestup na drezínu', connBack: 'Taktový spoj (15 min)' },
-        { outDep: '19:32', outArr: '19:36', backDep: '19:37', backArr: '19:41', connOut: 'Večerní jízda ke hřbitovu', connBack: 'Přípoj od Os 202 z Býchor (19:40) + BUS 19:45' },
-        { outDep: '19:47', outArr: '19:51', backDep: '19:52', backArr: '19:56', connOut: 'Přípoj od Os 202 (19:40) a BUS 19:43', connBack: 'Závěrečný spoj směr Sendražice (před Os 104)' }
-      ];
+    function addMinutesToTime(hhmm, addMins) {
+      const [h, m] = hhmm.split(':').map(Number);
+      const total = h * 60 + m + addMins;
+      const nh = Math.floor(total / 60) % 24;
+      const nm = total % 60;
+      return `${String(nh).padStart(2, '0')}:${String(nm).padStart(2, '0')}`;
+    }
 
-      const trains = [];
-      let oddNum = 29101;
-      let evenNum = 29102;
+    function buildTrainDatabase() {
+      const db = [];
+      let oddD = 29101;
+      let evenD = 29102;
 
-      slots.forEach((slot) => {
-        // Lichý vlak: Kolín-Sendražice -> U Hřbitova
-        trains.push({
-          id: `Os ${oddNum}`,
-          number: oddNum,
+      // 24 taktů po 15 minutách: od 16:15 až do 22:00 (návrat 22:09)
+      for (let i = 0; i < 24; i++) {
+        const baseMins = 16 * 60 + 15 + i * 15;
+        const outDep = `${String(Math.floor(baseMins / 60)).padStart(2, '0')}:${String(baseMins % 60).padStart(2, '0')}`;
+        const outArr = addMinutesToTime(outDep, 4);
+        const backDep = addMinutesToTime(outDep, 5);
+        const backArr = addMinutesToTime(outDep, 9);
+
+        db.push({
+          id: `Os ${oddD}`,
+          number: oddD,
+          lineId: 'DREZINA',
           direction: 'OUT',
           from: 'Kolín-Sendražice',
           to: 'Sendražice-Ovčárecká (U Hřbitova)',
-          depTime: slot.outDep,
-          arrTime: slot.outArr,
-          connection: slot.connOut,
-          driver: 'Pavel Černík',
-          trainee: 'Tomáš Novák',
-          completed: false
+          depTime: outDep,
+          arrTime: outArr,
+          durationMin: 4,
+          stops: [
+            { km: 0.000, name: 'Kolín-Sendražice', arr: '—', dep: outDep, vmax: '5', note: 'Odjezd z nástupiště', isStation: true },
+            { km: D_YARD_KM, name: 'Hranice areálu KŘD', arr: '|', dep: '|', vmax: '15', note: 'Zvýšení rychlosti na 15 km/h', isStation: false },
+            { km: D_CROSS_KM, name: 'Přejezd polní / cyklostezka', arr: '|', dep: '|', vmax: '15', note: 'Dávat výstrahu houkačkou', isStation: false },
+            { km: D_STOP_KM, name: 'Sendražice-Ovčárecká (U Hřbitova)', arr: outArr, dep: '—', vmax: '15', note: 'Cílová zastávka – výstup a nástup', isStation: true }
+          ]
         });
-        oddNum += 2;
+        oddD += 2;
 
-        // Sudý vlak: U Hřbitova -> Kolín-Sendražice
-        trains.push({
-          id: `Os ${evenNum}`,
-          number: evenNum,
+        db.push({
+          id: `Os ${evenD}`,
+          number: evenD,
+          lineId: 'DREZINA',
           direction: 'BACK',
           from: 'Sendražice-Ovčárecká (U Hřbitova)',
           to: 'Kolín-Sendražice',
-          depTime: slot.backDep,
-          arrTime: slot.backArr,
-          connection: slot.connBack,
-          driver: 'Pavel Černík',
-          trainee: 'Tomáš Novák',
-          completed: false
+          depTime: backDep,
+          arrTime: backArr,
+          durationMin: 4,
+          stops: [
+            { km: D_STOP_KM, name: 'Sendražice-Ovčárecká (U Hřbitova)', arr: '—', dep: backDep, vmax: '15', note: 'Odjezd směr Sendražice', isStation: true },
+            { km: D_CROSS_KM, name: 'Přejezd polní / cyklostezka', arr: '|', dep: '|', vmax: '15', note: 'Dávat výstrahu houkačkou', isStation: false },
+            { km: D_YARD_KM, name: 'Hranice areálu KŘD', arr: '|', dep: '|', vmax: '5', note: 'Snížení rychlosti v areálu na 5 km/h!', isStation: false },
+            { km: 0.000, name: 'Kolín-Sendražice', arr: backArr, dep: '—', vmax: '5', note: 'Příjezd do stanice', isStation: true }
+          ]
         });
-        evenNum += 2;
-      });
+        evenD += 2;
+      }
 
-      return trains;
+      return db;
     }
 
+    const TRAIN_DB = buildTrainDatabase();
+
     // =========================================================================
-    // 3. STAV APLIKACE
+    // 3. STAV APLIKACE A ŠICHTA NA 19. 12. 2026 VE SMĚNÁŘI
     // =========================================================================
     const state = {
       activeTab: 'dis',
-      trains: [],
-      selectedTrainIndex: 0,
-      currentKm: 0.000, // 0.000 = Sendražice, 0.440 = Zarážedlo u Hřbitova
+      selectedTrainId: 'Os 29101',
+      tratLineId: 'BYCHORY',
+      tratDirection: 'OUT',
+      activeShiftId: 'shift_19_12',
+      shifts: [],
+      completedTrainIds: {},
+      passedWaypoints: {},
+      lastRawGps: null,
+      currentKm: 0.000,
       currentSpeedKmh: 0,
       useRealGps: false,
       gpsWatchId: null,
       autoSimInterval: null
     };
 
-    // Načtení uloženého směnáře z localStorage (pokud existuje)
+    function getSelectedTrain() {
+      return TRAIN_DB.find(t => t.id === state.selectedTrainId) || TRAIN_DB[0];
+    }
+
+    function getActiveLine() {
+      if (state.activeTab === 'trat') {
+        return LINES_CONFIG[state.tratLineId] || LINES_CONFIG.BYCHORY;
+      }
+      return LINES_CONFIG.DREZINA;
+    }
+
+    function getActiveCrewForTrain(trainId) {
+      const activeShift = state.shifts.find(s => s.id === state.activeShiftId);
+      if (activeShift && activeShift.trainIds.includes(trainId)) {
+        return { driver: activeShift.driver, trainee: activeShift.trainee };
+      }
+      const anyShift = state.shifts.find(s => s.trainIds.includes(trainId));
+      if (anyShift) {
+        return { driver: anyShift.driver, trainee: anyShift.trainee };
+      }
+      return { driver: 'Pavel Černík', trainee: 'Tomáš Novák' };
+    }
+
     function loadState() {
-      const defaultTrains = generateDaySchedule();
       try {
-        const saved = localStorage.getItem('krd_drezina_2026_12_19_v2');
+        const saved = localStorage.getItem('krd_dis_smenar_1912_v5');
         if (saved) {
           const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed) && parsed.length === defaultTrains.length) {
-            state.trains = parsed;
+          if (parsed && Array.isArray(parsed.shifts) && parsed.shifts.length > 0) {
+            state.shifts = parsed.shifts;
+            state.activeShiftId = parsed.activeShiftId || state.shifts[0].id;
+            state.completedTrainIds = parsed.completedTrainIds || {};
             return;
           }
         }
       } catch (e) {
-        console.warn('Nelze načíst uložená data:', e);
+        console.warn('Chyba načítání uložených šichet:', e);
       }
-      state.trains = defaultTrains;
+
+      // Výchozí šichta jen na 19. 12. 2026 se spoji drezíny až do 22:00
+      state.shifts = [
+        {
+          id: 'shift_19_12',
+          title: 'Vánoční jízdy drezínou (19. 12. 2026, do 22:00)',
+          date: '2026-12-19',
+          driver: 'Pavel Černík',
+          trainee: 'Tomáš Novák',
+          trainIds: TRAIN_DB.map(t => t.id)
+        }
+      ];
+      state.activeShiftId = state.shifts[0].id;
     }
 
     function saveState() {
       try {
-        localStorage.setItem('krd_drezina_2026_12_19_v2', JSON.stringify(state.trains));
+        localStorage.setItem('krd_dis_smenar_1912_v5', JSON.stringify({
+          shifts: state.shifts,
+          activeShiftId: state.activeShiftId,
+          completedTrainIds: state.completedTrainIds
+        }));
       } catch (e) {
-        console.warn('Nelze uložit data:', e);
+        console.warn('Chyba ukládání:', e);
       }
     }
 
     // =========================================================================
-    // 4. PŘEPÍNÁNÍ ZÁLOŽEK (DIS / SMĚNÁŘ) A OTEVŘENÍ JŘ VLAKU
+    // 4. PŘEPÍNÁNÍ ZÁLOŽEK (DIS / SMĚNÁŘ / TRAŤ) A OTEVŘENÍ VLAKU
     // =========================================================================
     function switchTab(tabName) {
       state.activeTab = tabName;
-      const viewDis = document.getElementById('viewDis');
-      const viewSmenar = document.getElementById('viewSmenar');
-      const btnDis = document.getElementById('tabBtnDis');
-      const btnSmenar = document.getElementById('tabBtnSmenar');
+      const views = {
+        dis: document.getElementById('viewDis'),
+        smenar: document.getElementById('viewSmenar'),
+        trat: document.getElementById('viewTrat')
+      };
+      const btns = {
+        dis: document.getElementById('tabBtnDis'),
+        smenar: document.getElementById('tabBtnSmenar'),
+        trat: document.getElementById('tabBtnTrat')
+      };
+
+      const activeClass = 'px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-extrabold tracking-wide rounded bg-blue-700 text-white transition flex items-center gap-1.5';
+      const inactiveClass = 'px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-extrabold tracking-wide rounded text-slate-300 hover:text-white transition flex items-center gap-1.5';
+
+      Object.keys(views).forEach((key) => {
+        if (key === tabName) {
+          views[key].classList.remove('hidden');
+          views[key].classList.add('flex');
+          btns[key].className = activeClass;
+        } else {
+          views[key].classList.add('hidden');
+          views[key].classList.remove('flex');
+          btns[key].className = inactiveClass;
+        }
+      });
 
       if (tabName === 'dis') {
-        viewDis.classList.remove('hidden');
-        viewDis.classList.add('flex');
-        viewSmenar.classList.add('hidden');
-        viewSmenar.classList.remove('flex');
-
-        btnDis.className = 'px-3 py-1.5 text-xs sm:text-sm font-extrabold tracking-wide rounded bg-blue-700 text-white transition flex items-center gap-1.5';
-        btnSmenar.className = 'px-3 py-1.5 text-xs sm:text-sm font-extrabold tracking-wide rounded text-slate-300 hover:text-white transition flex items-center gap-1.5';
+        syncSliderWithLine();
         renderDisView();
-      } else {
-        viewDis.classList.add('hidden');
-        viewDis.classList.remove('flex');
-        viewSmenar.classList.remove('hidden');
-        viewSmenar.classList.add('flex');
-
-        btnSmenar.className = 'px-3 py-1.5 text-xs sm:text-sm font-extrabold tracking-wide rounded bg-blue-700 text-white transition flex items-center gap-1.5';
-        btnDis.className = 'px-3 py-1.5 text-xs sm:text-sm font-extrabold tracking-wide rounded text-slate-300 hover:text-white transition flex items-center gap-1.5';
-        renderSmenarTable();
+      }
+      if (tabName === 'smenar') renderShifts();
+      if (tabName === 'trat') {
+        syncTratSliderWithLine();
+        renderTratView();
       }
     }
 
-    function openTrainInDis(index) {
-      state.selectedTrainIndex = index;
-      const train = state.trains[index];
-      // Nastavit výchozí polohu na začátek trasy podle směru vlaku
-      if (train.direction === 'OUT') {
-        state.currentKm = 0.000;
-      } else {
-        state.currentKm = STOP_KM; // Nástupiště U Hřbitova
+    function openTrainInDis(trainId, shiftId = null) {
+      const train = TRAIN_DB.find(t => t.id === trainId);
+      if (!train) {
+        showToast(`Spoj ${trainId} nebyl nalezen.`);
+        return;
       }
-      document.getElementById('simSlider').value = Math.round(state.currentKm * 1000);
+      state.selectedTrainId = train.id;
+      if (shiftId) state.activeShiftId = shiftId;
+
+      Object.keys(state.passedWaypoints).forEach((k) => {
+        if (k.startsWith(`${train.id}_`)) delete state.passedWaypoints[k];
+      });
+
+      state.currentKm = train.direction === 'OUT' ? 0.000 : D_STOP_KM;
+
+      syncSliderWithLine();
       switchTab('dis');
-      showToast(`Otevřen jízdní řád vlaku ${train.id} (${train.depTime})`);
+      showToast(`Načten spoj ${train.id} (${train.from} → ${train.to})`);
     }
 
     function selectAdjacentTrain(delta) {
-      const nextIdx = state.selectedTrainIndex + delta;
-      if (nextIdx >= 0 && nextIdx < state.trains.length) {
-        openTrainInDis(nextIdx);
+      const idx = TRAIN_DB.findIndex(t => t.id === state.selectedTrainId);
+      const nextIdx = idx + delta;
+      if (nextIdx >= 0 && nextIdx < TRAIN_DB.length) {
+        openTrainInDis(TRAIN_DB[nextIdx].id);
       } else {
-        showToast(delta < 0 ? 'Jste na prvním vlaku směny.' : 'Jste na posledním vlaku směny.');
+        showToast(delta < 0 ? 'Jste na prvním vlaku v databázi.' : 'Jste na posledním vlaku v databázi.');
       }
     }
 
     function flipDirection() {
-      const currentTrain = state.trains[state.selectedTrainIndex];
-      const targetDir = currentTrain.direction === 'OUT' ? 'BACK' : 'OUT';
-      // Najdeme nejbližší spoj v opačném směru
-      let foundIdx = state.trains.findIndex((t, idx) => idx >= state.selectedTrainIndex && t.direction === targetDir);
-      if (foundIdx === -1) {
-        foundIdx = state.trains.findIndex(t => t.direction === targetDir);
+      const cur = getSelectedTrain();
+      const targetDir = cur.direction === 'OUT' ? 'BACK' : 'OUT';
+      const curIdx = TRAIN_DB.findIndex(t => t.id === cur.id);
+      let nextTrain = TRAIN_DB.slice(curIdx + 1).find(t => t.lineId === cur.lineId && t.direction === targetDir);
+      if (!nextTrain) {
+        nextTrain = TRAIN_DB.find(t => t.lineId === cur.lineId && t.direction === targetDir);
       }
-      if (foundIdx !== -1) {
-        openTrainInDis(foundIdx);
-      }
+      if (nextTrain) openTrainInDis(nextTrain.id);
     }
 
     function markCurrentTrainCompleted() {
-      const train = state.trains[state.selectedTrainIndex];
-      train.completed = true;
+      const train = getSelectedTrain();
+      state.completedTrainIds[train.id] = true;
       saveState();
       showToast(`Vlak ${train.id} označen jako odjetý.`);
-      if (state.selectedTrainIndex + 1 < state.trains.length) {
-        openTrainInDis(state.selectedTrainIndex + 1);
-      } else {
-        renderDisView();
+      selectAdjacentTrain(1);
+    }
+
+    function syncSliderWithLine() {
+      const line = getActiveLine();
+      const maxMeters = Math.round(line.totalKm * 1000);
+      const simSlider = document.getElementById('simSlider');
+      if (simSlider) {
+        simSlider.max = maxMeters;
+        simSlider.value = Math.round(state.currentKm * 1000);
       }
+      document.getElementById('simSliderLabel').textContent = `Posuv polohy po trati (0,000 – ${line.totalKm.toFixed(3).replace('.', ',')} km):`;
+      document.getElementById('simSliderStartLabel').textContent = line.startLabel;
+      document.getElementById('simSliderMidLabel').textContent = line.midLabel;
+      document.getElementById('simSliderEndLabel').textContent = line.endLabel;
+    }
+
+    function syncTratSliderWithLine() {
+      const line = getActiveLine();
+      const maxMeters = Math.round(line.totalKm * 1000);
+      const slider = document.getElementById('tratSimSlider');
+      if (slider) {
+        slider.max = maxMeters;
+        slider.value = Math.round(state.currentKm * 1000);
+      }
+      document.getElementById('tratSliderLabel').textContent = `Posuv po trati (0,000 – ${line.totalKm.toFixed(3).replace('.', ',')} km):`;
+      document.getElementById('tratSliderStartLabel').textContent = line.startLabel;
+      document.getElementById('tratSliderMidLabel').textContent = line.midLabel;
+      document.getElementById('tratSliderEndLabel').textContent = line.endLabel;
+    }
+
+    function onTratLineChange(newLineId) {
+      stopAutoSimDrive();
+      state.tratLineId = newLineId;
+      state.tratDirection = 'OUT';
+      state.currentKm = 0.000;
+      if (state.lastRawGps && state.useRealGps) {
+        state.currentKm = projectGpsToTrackKm(state.lastRawGps.lat, state.lastRawGps.lon);
+      }
+      syncTratSliderWithLine();
+      renderTratView();
+    }
+
+    function flipTratDirection() {
+      state.tratDirection = state.tratDirection === 'OUT' ? 'BACK' : 'OUT';
+      const line = getActiveLine();
+      if (!state.useRealGps) {
+        state.currentKm = state.tratDirection === 'OUT' ? 0.000 : line.totalKm;
+        syncTratSliderWithLine();
+      }
+      renderTratView();
+    }
+
+    function onTratSliderChange(metersVal) {
+      if (state.useRealGps) toggleRealGps();
+      state.currentKm = Number((Number(metersVal) / 1000).toFixed(3));
+      renderTratView();
+    }
+
+    function resetTratPosition() {
+      stopAutoSimDrive();
+      const line = getActiveLine();
+      state.currentKm = state.tratDirection === 'OUT' ? 0.000 : line.totalKm;
+      state.currentSpeedKmh = 0;
+      syncTratSliderWithLine();
+      renderTratView();
     }
 
     // =========================================================================
-    // 5. VÝPOČTY GPS A SIMULACE POHYBU PO TRATI
+    // 5. GPS VÝPOČTY (PROJEKCE NA LOMENOU OSU KOLEJE + DETEKCE PRŮJEZDU BODEM)
     // =========================================================================
-    // Projekce reálné GPS polohy na nejbližší úsek lomené čáry koleje (0,000 až konec trati)
+    function evaluateGpsWaypoints(lat, lon) {
+      const line = getActiveLine();
+      const train = getSelectedTrain();
+      const isOut = state.activeTab === 'trat'
+        ? (state.tratDirection === 'OUT')
+        : (train.direction === 'OUT');
+      const offTrackM = distanceFromTrackMeters(lat, lon);
+      if (offTrackM > 35) return;
+
+      const prefix = state.activeTab === 'trat' ? `TRAT_${line.id}` : train.id;
+      line.points.forEach((pt, idx) => {
+        const key = `${prefix}_${idx}`;
+        if (state.passedWaypoints[key]) return;
+
+        // Výchozí stanici odklikneme po rozjetí alespoň 12 m od nástupiště
+        if ((isOut && idx === 0) || (!isOut && idx === line.points.length - 1)) {
+          const movedFromStartM = isOut
+            ? (state.currentKm - pt.km) * 1000
+            : (pt.km - state.currentKm) * 1000;
+          if (movedFromStartM >= 12) {
+            state.passedWaypoints[key] = { time: new Date().toLocaleTimeString('cs-CZ'), viaGps: true };
+          }
+          return;
+        }
+
+        // Přímá GPS vzdálenost od souřadnice bodu (přejezd, hranice areálu, zastávka)
+        const directDistMeters = pt.gps ? haversineDistanceKm({ lat, lon }, pt.gps) * 1000 : Infinity;
+
+        // Kdy se bod skutečně odklikne:
+        // 1) GPS poloha se dostala do blízkosti bodu (<= 18 m) A ZÁROVEŇ už jej vozidlo ve směru jízdy minulo (min. +3 m za bodem)
+        const passedAlongTrackM = isOut
+          ? (state.currentKm - pt.km) * 1000
+          : (pt.km - state.currentKm) * 1000;
+
+        if (directDistMeters <= 18 && passedAlongTrackM >= 3) {
+          const nowStr = new Date().toLocaleTimeString('cs-CZ');
+          state.passedWaypoints[key] = { time: nowStr, viaGps: true };
+          showToast(`GPS průjezd potvrzen: ${pt.name} (${nowStr})`);
+        }
+      });
+    }
+
     function projectGpsToTrackKm(lat, lon) {
+      const line = getActiveLine();
       let bestKm = 0;
       let minDistSq = Infinity;
 
-      TRACK_SEGMENTS.forEach((seg) => {
-        const ax = seg.start.lon;
-        const ay = seg.start.lat;
-        const bx = seg.end.lon;
-        const by = seg.end.lat;
-
-        const abx = bx - ax;
-        const aby = by - ay;
-        const apx = lon - ax;
-        const apy = lat - ay;
-
+      line.segments.forEach((seg) => {
+        const ax = seg.start.lon, ay = seg.start.lat;
+        const bx = seg.end.lon,   by = seg.end.lat;
+        const abx = bx - ax, aby = by - ay;
+        const apx = lon - ax, apy = lat - ay;
         const abLenSq = abx * abx + aby * aby;
         let t = abLenSq === 0 ? 0 : (apx * abx + apy * aby) / abLenSq;
         t = Math.max(0, Math.min(1, t));
-
         const projX = ax + t * abx;
         const projY = ay + t * aby;
-        const distSq = (lon - projX) * (lon - projX) + (lat - projY) * (lat - projY);
-
+        const distSq = (lon - projX) ** 2 + (lat - projY) ** 2;
         if (distSq < minDistSq) {
           minDistSq = distSq;
           bestKm = seg.startKm + t * seg.lenKm;
         }
       });
 
-      return Number(Math.max(0, Math.min(TRACK_LENGTH_KM, bestKm)).toFixed(3));
+      return Number(Math.max(0, Math.min(line.totalKm, bestKm)).toFixed(3));
     }
 
-    // Výpočet kolmé vzdálenosti tabletu od osy koleje v metrech (pro diagnostiku GPS)
     function distanceFromTrackMeters(lat, lon) {
+      const line = getActiveLine();
       let minMeters = Infinity;
-      TRACK_SEGMENTS.forEach((seg) => {
-        const ax = seg.start.lon;
-        const ay = seg.start.lat;
-        const bx = seg.end.lon;
-        const by = seg.end.lat;
-
-        const abx = bx - ax;
-        const aby = by - ay;
-        const apx = lon - ax;
-        const apy = lat - ay;
-
+      line.segments.forEach((seg) => {
+        const ax = seg.start.lon, ay = seg.start.lat;
+        const bx = seg.end.lon,   by = seg.end.lat;
+        const abx = bx - ax, aby = by - ay;
+        const apx = lon - ax, apy = lat - ay;
         const abLenSq = abx * abx + aby * aby;
         let t = abLenSq === 0 ? 0 : (apx * abx + apy * aby) / abLenSq;
         t = Math.max(0, Math.min(1, t));
-
         const projLon = ax + t * abx;
         const projLat = ay + t * aby;
         const meters = haversineDistanceKm({ lat, lon }, { lat: projLat, lon: projLon }) * 1000;
@@ -805,74 +999,68 @@
 
     function toggleRealGps() {
       const telemetryBox = document.getElementById('gpsTelemetryBox');
+      const statusPill = document.getElementById('gpsStatusPill');
       if (state.useRealGps) {
-        // Vypnout reálnou GPS -> přepnout na simulaci
         if (state.gpsWatchId !== null && navigator.geolocation) {
           navigator.geolocation.clearWatch(state.gpsWatchId);
           state.gpsWatchId = null;
         }
         state.useRealGps = false;
         state.currentSpeedKmh = 0;
-        if (telemetryBox) telemetryBox.classList.add('hidden');
+        statusPill.textContent = 'REŽIM SIMULACE';
+        statusPill.className = 'px-2 py-0.5 rounded bg-amber-900/80 text-amber-300 border border-amber-600 font-bold text-[11px]';
+        telemetryBox.className = 'bg-slate-900 border-b border-slate-700 px-3 py-1.5 text-xs font-mono flex flex-wrap items-center justify-between gap-2';
+        document.getElementById('gpsRawCoords').textContent = 'Pro živou polohu klikni nahoře na „GPS: Simulace“';
+        document.getElementById('gpsAccuracyInfo').textContent = 'Přesnost: — • Od trati: —';
         updateGpsStatusUi();
         renderDisView();
         showToast('Přepnuto na ruční simulaci polohy.');
       } else {
-        // Zapnout reálnou GPS
-        if (window.location.protocol === 'file:') {
-          showToast('Pozor: Z lokálního souboru (file://) Chrome na tabletu GPS blokuje. Nahrajte na HTTPS web.');
-        }
         if (!('geolocation' in navigator)) {
           showToast('Tento prohlížeč nepodporuje GPS polohu.');
           return;
         }
         stopAutoSimDrive();
         state.useRealGps = true;
-        if (telemetryBox) {
-          telemetryBox.classList.remove('hidden');
-          document.getElementById('gpsRawCoords').textContent = 'GPS: vyhledávám satelity...';
-          document.getElementById('gpsAccuracyInfo').textContent = 'Přesnost: — • Odchylka od osy: —';
-        }
+        statusPill.textContent = 'HLEDÁM SATELITY...';
+        statusPill.className = 'px-2 py-0.5 rounded bg-blue-900/80 text-blue-200 border border-blue-500 font-bold text-[11px] animate-pulse';
+        telemetryBox.className = 'bg-blue-950/70 border-b border-blue-700 px-3 py-1.5 text-xs font-mono flex flex-wrap items-center justify-between gap-2';
+        document.getElementById('gpsRawCoords').textContent = 'Čekám na povolení polohy a fix družic...';
         updateGpsStatusUi();
-        showToast('Aktivuji GPS přijímač tabletu...');
 
         state.gpsWatchId = navigator.geolocation.watchPosition(
           (pos) => {
             const { latitude, longitude, speed, accuracy } = pos.coords;
+            state.lastRawGps = { lat: latitude, lon: longitude, accuracy };
             state.currentKm = projectGpsToTrackKm(latitude, longitude);
-            // speed je v m/s -> převod na km/h
             state.currentSpeedKmh = speed !== null && !isNaN(speed) ? Math.round(speed * 3.6) : 0;
             document.getElementById('simSlider').value = Math.round(state.currentKm * 1000);
 
-            // Aktualizace diagnostického řádku GPS telemetrie
-            if (telemetryBox) {
-              const offTrackMeters = distanceFromTrackMeters(latitude, longitude);
-              const accMeters = accuracy ? Math.round(accuracy) : '?';
-              const nowStr = new Date().toLocaleTimeString('cs-CZ');
-              document.getElementById('gpsRawCoords').textContent =
-                `GPS FIX (${nowStr}): ${latitude.toFixed(6)}N, ${longitude.toFixed(6)}E`;
-              document.getElementById('gpsAccuracyInfo').textContent =
-                `Přesnost: ±${accMeters} m • Od trati: ${offTrackMeters} m`;
-            }
+            // Kontrola reálného projetí přejezdu a dalších bodů podle GPS
+            evaluateGpsWaypoints(latitude, longitude);
 
-            renderDisView();
+            statusPill.textContent = 'GPS SIGNÁL OK';
+            statusPill.className = 'px-2 py-0.5 rounded bg-emerald-800 text-emerald-100 border border-emerald-400 font-bold text-[11px]';
+            telemetryBox.className = 'bg-emerald-950/80 border-b border-emerald-600 px-3 py-1.5 text-xs font-mono flex flex-wrap items-center justify-between gap-2';
+            const offTrackMeters = distanceFromTrackMeters(latitude, longitude);
+            const accMeters = accuracy ? Math.round(accuracy) : '?';
+            const nowStr = new Date().toLocaleTimeString('cs-CZ');
+            document.getElementById('gpsRawCoords').textContent = `FIX ${nowStr} • ${latitude.toFixed(6)}N, ${longitude.toFixed(6)}E`;
+            document.getElementById('gpsAccuracyInfo').textContent = `Přesnost: ±${accMeters} m • Od trati: ${offTrackMeters} m`;
+            if (state.activeTab === 'trat') {
+              document.getElementById('tratSimSlider').value = Math.round(state.currentKm * 1000);
+              renderTratView();
+            } else {
+              renderDisView();
+            }
           },
           (err) => {
-            console.warn('GPS chyba:', err);
-            const isFile = window.location.protocol === 'file:';
-            if (telemetryBox) {
-              document.getElementById('gpsRawCoords').textContent = `CHYBA GPS (kód ${err.code}): ${err.message}`;
-            }
-            showToast(isFile
-              ? 'GPS blokováno (file://). Pro živou GPS otevřete přes HTTPS (např. Webnode / GitHub).'
-              : 'GPS signál nedostupný – zkontrolujte oprávnění polohy v Chromu.'
-            );
+            statusPill.textContent = 'CHYBA GPS';
+            statusPill.className = 'px-2 py-0.5 rounded bg-red-900 text-red-200 border border-red-500 font-bold text-[11px]';
+            telemetryBox.className = 'bg-red-950/80 border-b border-red-600 px-3 py-1.5 text-xs font-mono flex flex-wrap items-center justify-between gap-2';
+            document.getElementById('gpsRawCoords').textContent = `CHYBA GPS (kód ${err.code}): ${err.message}`;
           },
-          {
-            enableHighAccuracy: true,
-            maximumAge: 1000,
-            timeout: 10000
-          }
+          { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 }
         );
       }
     }
@@ -881,7 +1069,6 @@
       const dot = document.getElementById('gpsDot');
       const btnText = document.getElementById('gpsBtnText');
       const modeTag = document.getElementById('gpsModeTag');
-
       if (state.useRealGps) {
         dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping';
         btnText.textContent = 'GPS: AKTIVNÍ';
@@ -896,17 +1083,18 @@
     }
 
     function onManualSliderChange(metersVal) {
-      if (state.useRealGps) {
-        toggleRealGps();
-      }
+      if (state.useRealGps) toggleRealGps();
       state.currentKm = Number((Number(metersVal) / 1000).toFixed(3));
       renderDisView();
     }
 
     function resetPositionToStart() {
       stopAutoSimDrive();
-      const train = state.trains[state.selectedTrainIndex];
-      state.currentKm = train.direction === 'OUT' ? 0.000 : STOP_KM;
+      const train = getSelectedTrain();
+      Object.keys(state.passedWaypoints).forEach((k) => {
+        if (k.startsWith(`${train.id}_`)) delete state.passedWaypoints[k];
+      });
+      state.currentKm = train.direction === 'OUT' ? 0.000 : D_STOP_KM;
       state.currentSpeedKmh = 0;
       document.getElementById('simSlider').value = Math.round(state.currentKm * 1000);
       renderDisView();
@@ -917,39 +1105,56 @@
         stopAutoSimDrive();
         return;
       }
-      if (state.useRealGps) {
-        toggleRealGps();
-      }
+      if (state.useRealGps) toggleRealGps();
       const btn = document.getElementById('btnAutoDrive');
-      btn.textContent = '⏸ Zastavit test';
-      btn.className = 'px-2 py-0.5 rounded bg-red-700 hover:bg-red-600 text-white font-bold text-[11px] transition';
+      const btnTrat = document.getElementById('btnTratAutoDrive');
+      if (btn) {
+        btn.textContent = '⏸ Zastavit test';
+        btn.className = 'px-2 py-0.5 rounded bg-red-700 hover:bg-red-600 text-white font-bold text-[11px] transition';
+      }
+      if (btnTrat) {
+        btnTrat.textContent = '⏸ Zastavit test';
+        btnTrat.className = 'px-3 py-1 rounded bg-red-700 hover:bg-red-600 text-white font-bold text-xs transition';
+      }
 
       state.autoSimInterval = setInterval(() => {
-        const train = state.trains[state.selectedTrainIndex];
-        const isOut = train.direction === 'OUT';
-        const inYard = state.currentKm <= YARD_LIMIT_KM;
-        // Simulovaná rychlost podle traťového úseku (5 km/h v areálu, 14 km/h mimo areál)
-        const targetSpeed = inYard ? 5 : 14;
+        const line = getActiveLine();
+        const isOut = state.activeTab === 'trat'
+          ? (state.tratDirection === 'OUT')
+          : (getSelectedTrain().direction === 'OUT');
+        const inYard = state.currentKm <= line.yardKm;
+        const targetSpeed = inYard ? line.yardVmax : (line.lineVmax - 1);
         state.currentSpeedKmh = targetSpeed;
 
-        const stepKm = (targetSpeed / 3600) * 0.25 * 2.5; // plynulý zrychlený náhled
+        const speedMultiplier = line.totalKm > 1 ? 12 : 2.5;
+        const stepKm = (targetSpeed / 3600) * 0.25 * speedMultiplier;
+        const targetEndKm = line.totalKm;
+
         if (isOut) {
-          state.currentKm = Math.min(STOP_KM, Number((state.currentKm + stepKm).toFixed(3)));
-          if (state.currentKm >= STOP_KM) {
+          state.currentKm = Math.min(targetEndKm, Number((state.currentKm + stepKm).toFixed(3)));
+          if (state.currentKm >= targetEndKm) {
             state.currentSpeedKmh = 0;
             stopAutoSimDrive();
-            showToast('Drezína dojela do zastávky U Hřbitova.');
+            showToast('Dosažen konec zvolené trati.');
           }
         } else {
           state.currentKm = Math.max(0.000, Number((state.currentKm - stepKm).toFixed(3)));
           if (state.currentKm <= 0.000) {
             state.currentSpeedKmh = 0;
             stopAutoSimDrive();
-            showToast('Drezína dojela do stanice Kolín-Sendražice.');
+            showToast('Dosažena výchozí stanice Kolín-Sendražice.');
           }
         }
-        document.getElementById('simSlider').value = Math.round(state.currentKm * 1000);
-        renderDisView();
+
+        if (state.activeTab === 'trat') {
+          const tSlider = document.getElementById('tratSimSlider');
+          if (tSlider) tSlider.value = Math.round(state.currentKm * 1000);
+          renderTratView();
+        } else {
+          const dSlider = document.getElementById('simSlider');
+          if (dSlider) dSlider.value = Math.round(state.currentKm * 1000);
+          renderDisView();
+        }
       }, 250);
     }
 
@@ -964,33 +1169,178 @@
         btn.textContent = '▶ Test jízdy';
         btn.className = 'px-2 py-0.5 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-[11px] transition';
       }
-      renderDisView();
+      const btnTrat = document.getElementById('btnTratAutoDrive');
+      if (btnTrat) {
+        btnTrat.textContent = '▶ Test jízdy';
+        btnTrat.className = 'px-3 py-1 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs transition';
+      }
+      if (state.activeTab === 'trat') {
+        renderTratView();
+      } else {
+        renderDisView();
+      }
     }
 
     // =========================================================================
-    // 6. VYKRESLENÍ OBRAZOVKY DIS / SJŘ (VLEVO TRAŤ, VPRAVO JÍZDNÍ ŘÁD)
+    // 6. VYKRESLENÍ DIS / SJŘ A ZÁLOŽKY TRAŤ
     // =========================================================================
-    function renderDisView() {
-      const train = state.trains[state.selectedTrainIndex];
-      const isOut = train.direction === 'OUT'; // true = Sendražice -> Hřbitov
+    function renderTratView() {
+      const line = getActiveLine();
+      const isOut = state.tratDirection === 'OUT';
 
-      // 1. Horní hlavička vlaku
-      document.getElementById('hdrTrainNumber').textContent = train.id;
-      const dirBadge = document.getElementById('hdrTrainDirBadge');
-      dirBadge.textContent = isOut ? 'TAM → HŘBITOV' : 'ZPĚT → SENDRAŽICE';
-      dirBadge.className = isOut
-        ? 'text-[11px] font-bold px-1.5 py-0.5 rounded bg-blue-900/80 text-blue-200 border border-blue-600'
-        : 'text-[11px] font-bold px-1.5 py-0.5 rounded bg-purple-900/80 text-purple-200 border border-purple-600';
-
-      // 2. Rámeček maximální rychlosti (5 km/h v areálu KŘD, 15 km/h mimo areál)
-      const inYard = state.currentKm <= YARD_LIMIT_KM;
-      const vmax = inYard ? 5 : 15;
+      // Aktualizace horního rámečku Vmax
+      const inYard = state.currentKm <= line.yardKm;
+      const vmax = inYard ? line.yardVmax : line.lineVmax;
       document.getElementById('vmaxValue').textContent = vmax;
       const zoneLabel = document.getElementById('vmaxZoneLabel');
-      zoneLabel.textContent = inYard ? 'AREÁL KŘD' : 'TRAŤ MIMO AREÁL';
+      zoneLabel.textContent = inYard ? 'AREÁL KŘD' : 'TRAŤ KŘD';
+      zoneLabel.className = inYard ? 'text-[10px] font-bold text-amber-400' : 'text-[10px] font-bold text-sky-400';
+      document.getElementById('curSpeedValue').textContent = state.currentSpeedKmh;
+
+      const vmaxBox = document.getElementById('vmaxBox');
+      if (state.currentSpeedKmh > vmax) {
+        vmaxBox.classList.add('overspeed-alert', 'border-red-400');
+      } else {
+        vmaxBox.classList.remove('overspeed-alert', 'border-red-400');
+      }
+
+      // Popisek směru na tlačítku
+      const dirBtnLabel = document.getElementById('tratDirBtnLabel');
+      if (line.id === 'BYCHORY') {
+        dirBtnLabel.textContent = isOut ? 'Směr: Kolín → Býchory' : 'Směr: Býchory → Kolín';
+      } else {
+        dirBtnLabel.textContent = isOut ? 'Směr: Sendražice → U Hřbitova' : 'Směr: U Hřbitova → Sendražice';
+      }
+
+      const pointsLayer = document.getElementById('tratPointsLayer');
+      const speedBandCol = document.getElementById('tratSpeedBandColumn');
+      const sleepersEl = document.getElementById('tratMovingSleepers');
+
+      const VEHICLE_BOTTOM_PCT = 14;
+      const visibleAheadKm = line.id === 'BYCHORY' ? 1.8 : line.totalKm;
+      const pctPerKm = 78 / visibleAheadKm;
+
+      const sleeperOffsetPx = Math.round((isOut ? state.currentKm : (line.totalKm - state.currentKm)) * 2400) % 14;
+      if (sleepersEl) {
+        sleepersEl.style.backgroundPosition = `0px ${sleeperOffsetPx}px`;
+      }
+
+      const kmToDynamicBottomPct = (ptKm) => {
+        const aheadKm = isOut ? (ptKm - state.currentKm) : (state.currentKm - ptKm);
+        return VEHICLE_BOTTOM_PCT + aheadKm * pctPerKm;
+      };
+
+      const yardBoundaryBottomPct = kmToDynamicBottomPct(line.yardKm);
+      const clampedSplit = Math.max(0, Math.min(100, yardBoundaryBottomPct));
+      if (isOut) {
+        speedBandCol.innerHTML = `
+          <div style="height: ${100 - clampedSplit}%" class="bg-sky-950/60 text-sky-300 flex items-center justify-center border-b border-amber-500/70 leading-tight overflow-hidden">${line.lineVmax}<br>km/h</div>
+          <div style="height: ${clampedSplit}%" class="bg-amber-950/70 text-amber-300 flex items-center justify-center leading-tight overflow-hidden">${line.yardVmax}<br>km/h</div>
+        `;
+      } else {
+        speedBandCol.innerHTML = `
+          <div style="height: ${100 - clampedSplit}%" class="bg-amber-950/70 text-amber-300 flex items-center justify-center border-b border-amber-500/70 leading-tight overflow-hidden">${line.yardVmax}<br>km/h</div>
+          <div style="height: ${clampedSplit}%" class="bg-sky-950/60 text-sky-300 flex items-center justify-center leading-tight overflow-hidden">${line.lineVmax}<br>km/h</div>
+        `;
+      }
+
+      let html = '';
+      line.points.forEach((pt) => {
+        const bottomPct = kmToDynamicBottomPct(pt.km);
+        if (bottomPct < -12 || bottomPct > 112) return;
+
+        let badgeHtml = '';
+        if (pt.type === 'station') {
+          badgeHtml = `<div class="w-5 h-5 rounded-sm bg-blue-500 border-2 border-white shadow"></div>`;
+        } else if (pt.type === 'crossing') {
+          badgeHtml = `<div class="w-6 h-6 rounded-full bg-amber-500 border-2 border-slate-950 text-slate-950 font-black text-xs flex items-center justify-center shadow">✕</div>`;
+        } else {
+          badgeHtml = `<div class="w-5 h-5 rounded-full bg-white text-slate-950 border-2 border-amber-500 font-black text-xs flex items-center justify-center shadow">V</div>`;
+        }
+
+        const boxStyle = pt.type === 'crossing'
+          ? 'bg-amber-950/90 border-amber-500 text-amber-100'
+          : (pt.type === 'station'
+            ? 'bg-blue-950/90 border-blue-500 text-white'
+            : 'bg-slate-900/90 border-slate-600 text-slate-100');
+
+        const gpsStr = pt.gps ? ` • ${pt.gps.lat.toFixed(5)}N, ${pt.gps.lon.toFixed(5)}E` : '';
+
+        html += `
+          <div class="absolute left-[90px] sm:left-[114px] right-3 sm:right-5 flex items-center gap-3 -translate-y-1/2 transition-all duration-150 ease-out" style="bottom: ${bottomPct}%">
+            <div class="shrink-0 z-10">${badgeHtml}</div>
+            <div class="flex-1 border ${boxStyle} rounded-lg px-3 py-2 shadow-lg">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-extrabold text-sm sm:text-base leading-tight">${pt.name}</span>
+                <span class="font-mono text-xs sm:text-sm opacity-85 shrink-0">km ${pt.km.toFixed(3).replace('.', ',')}</span>
+              </div>
+              <div class="text-xs opacity-85 leading-tight mt-0.5">${pt.note}${gpsStr}</div>
+            </div>
+          </div>
+        `;
+      });
+      pointsLayer.innerHTML = html;
+
+      document.getElementById('tratMarkerPosLabel').textContent = `km ${state.currentKm.toFixed(3).replace('.', ',')}`;
+      document.getElementById('tratCurrentKmDisplay').textContent = `km ${state.currentKm.toFixed(3).replace('.', ',')}`;
+
+      let nearestAhead = null;
+      let minAheadMeters = Infinity;
+      line.points.forEach((pt) => {
+        const diffKm = isOut ? (pt.km - state.currentKm) : (state.currentKm - pt.km);
+        if (diffKm >= 0.002) {
+          const meters = Math.round(diffKm * 1000);
+          if (meters < minAheadMeters) {
+            minAheadMeters = meters;
+            nearestAhead = pt;
+          }
+        }
+      });
+
+      const nextNameEl = document.getElementById('tratNextEventName');
+      const nextDistEl = document.getElementById('tratNextEventDist');
+      const statusTextEl = document.getElementById('tratMarkerStatusText');
+
+      if (nearestAhead) {
+        nextNameEl.textContent = nearestAhead.name;
+        nextDistEl.textContent = minAheadMeters >= 1000
+          ? `${(minAheadMeters / 1000).toFixed(2).replace('.', ',')} km`
+          : `${minAheadMeters} m`;
+        statusTextEl.textContent = state.currentSpeedKmh > 0 ? 'V JÍZDĚ' : 'PŘIPRAVEN';
+      } else {
+        nextNameEl.textContent = 'Konec zvolené trati';
+        nextDistEl.textContent = '0 m';
+        statusTextEl.textContent = 'V CÍLI';
+      }
+    }
+
+    function renderDisView() {
+      const train = getSelectedTrain();
+      const line = LINES_CONFIG.DREZINA;
+      const crew = getActiveCrewForTrain(train.id);
+      const isOut = train.direction === 'OUT';
+
+      // Hlavička DIS
+      document.getElementById('hdrTrainNumber').textContent = train.id;
+      const dirBadge = document.getElementById('hdrTrainDirBadge');
+      dirBadge.textContent = isOut ? '→ U HŘBITOVA' : '→ SENDRAŽICE';
+      dirBadge.className = isOut
+        ? 'text-[11px] font-bold px-1.5 py-0.5 rounded bg-blue-900/70 text-blue-200 border border-blue-700'
+        : 'text-[11px] font-bold px-1.5 py-0.5 rounded bg-emerald-900/70 text-emerald-200 border border-emerald-700';
+
+      document.getElementById('sjrTrainTitle').textContent = train.id;
+      document.getElementById('sjrRouteTitle').textContent = `${train.from} → ${train.to}`;
+      document.getElementById('sjrDriverName').textContent = crew.driver || '—';
+      document.getElementById('sjrTraineeName').textContent = crew.trainee || '—';
+
+      // Rámeček Vmax (5 km/h v areálu KŘD, 15 km/h mimo areál)
+      const inYard = state.currentKm <= line.yardKm;
+      const vmax = inYard ? line.yardVmax : line.lineVmax;
+      document.getElementById('vmaxValue').textContent = vmax;
+      const zoneLabel = document.getElementById('vmaxZoneLabel');
+      zoneLabel.textContent = inYard ? 'AREÁL KŘD' : 'MIMO AREÁL';
       zoneLabel.className = inYard ? 'text-[10px] font-bold text-amber-400' : 'text-[10px] font-bold text-sky-400';
 
-      // Aktuální rychlost a kontrola překročení Vmax
       document.getElementById('curSpeedValue').textContent = state.currentSpeedKmh;
       const vmaxBox = document.getElementById('vmaxBox');
       if (state.currentSpeedKmh > vmax) {
@@ -999,327 +1349,346 @@
         vmaxBox.classList.remove('overspeed-alert', 'border-red-400');
       }
 
-      // 3. Levý panel: traťový pruh před drezínou (zdola nahoru ve směru jízdy)
-      renderTrackStrip(isOut);
-
-      // 4. Pravý panel: sešitový jízdní řád
-      renderSjrTable(train, isOut);
-    }
-
-    function renderTrackStrip(isOut) {
+      // Levý pruh: pohyblivá trať proti pevnému vozidlu
       const pointsLayer = document.getElementById('trackPointsLayer');
       const speedBandCol = document.getElementById('speedBandColumn');
+      const sleepersEl = document.getElementById('movingSleepers');
 
-      // Pomocná funkce: převede kilometráž (0.000 až 0.440) na procento odspodu (6% až 92%)
-      // Ve směru TAM (isOut): dole je 0,000 Sendražice, nahoře 0,440 Zarážedlo.
-      // Ve směru ZPĚT (!isOut): dole je 0,440 Zarážedlo, nahoře 0,000 Sendražice.
-      const kmToBottomPct = (km) => {
-        const ratio = km / TRACK_LENGTH_KM; // 0 .. 1
-        const oriented = isOut ? ratio : (1 - ratio);
-        return 7 + oriented * 85; // 7% odspodu až 92% odspodu
+      const VEHICLE_BOTTOM_PCT = 14;
+      const pctPerKm = 78 / line.totalKm;
+
+      const sleeperOffsetPx = Math.round((isOut ? state.currentKm : (line.totalKm - state.currentKm)) * 2800) % 12;
+      if (sleepersEl) {
+        sleepersEl.style.backgroundPosition = `0px ${sleeperOffsetPx}px`;
+      }
+
+      const kmToDynamicBottomPct = (ptKm) => {
+        const aheadKm = isOut ? (ptKm - state.currentKm) : (state.currentKm - ptKm);
+        return VEHICLE_BOTTOM_PCT + aheadKm * pctPerKm;
       };
 
-      // Levý rychlostní pruh (5 km/h v areálu vs 15 km/h mimo areál)
-      const yardSplitPct = (YARD_LIMIT_KM / TRACK_LENGTH_KM) * 100;
+      const yardBoundaryBottomPct = kmToDynamicBottomPct(line.yardKm);
+      const clampedSplit = Math.max(0, Math.min(100, yardBoundaryBottomPct));
       if (isOut) {
         speedBandCol.innerHTML = `
-          <div style="height: ${100 - yardSplitPct}%" class="bg-sky-950/60 text-sky-300 flex items-center justify-center border-b border-amber-500/60 leading-tight">15<br>km/h</div>
-          <div style="height: ${yardSplitPct}%" class="bg-amber-950/70 text-amber-300 flex items-center justify-center leading-tight">5<br>km/h</div>
+          <div style="height: ${100 - clampedSplit}%" class="bg-sky-950/60 text-sky-300 flex items-center justify-center border-b border-amber-500/70 leading-tight overflow-hidden">${line.lineVmax}<br>km/h</div>
+          <div style="height: ${clampedSplit}%" class="bg-amber-950/70 text-amber-300 flex items-center justify-center leading-tight overflow-hidden">${line.yardVmax}<br>km/h</div>
         `;
       } else {
         speedBandCol.innerHTML = `
-          <div style="height: ${yardSplitPct}%" class="bg-amber-950/70 text-amber-300 flex items-center justify-center border-b border-amber-500/60 leading-tight">5<br>km/h</div>
-          <div style="height: ${100 - yardSplitPct}%" class="bg-sky-950/60 text-sky-300 flex items-center justify-center leading-tight">15<br>km/h</div>
+          <div style="height: ${100 - clampedSplit}%" class="bg-amber-950/70 text-amber-300 flex items-center justify-center border-b border-amber-500/70 leading-tight overflow-hidden">${line.yardVmax}<br>km/h</div>
+          <div style="height: ${clampedSplit}%" class="bg-sky-950/60 text-sky-300 flex items-center justify-center leading-tight overflow-hidden">${line.lineVmax}<br>km/h</div>
         `;
       }
 
-      // Vykreslení bodů na trati (stanice, hranice areálu, přejezd, zastávka, zarážedlo)
       let html = '';
-      TRACK_POINTS.forEach((pt) => {
-        const bottomPct = kmToBottomPct(pt.km);
-        let badgeHtml = '';
+      line.points.forEach((pt, idx) => {
+        const bottomPct = kmToDynamicBottomPct(pt.km);
+        if (bottomPct < -15 || bottomPct > 115) return;
 
-        if (pt.type === 'station' || pt.type === 'stop') {
-          badgeHtml = `
-            <div class="w-4 h-4 rounded-sm bg-blue-600 border-2 border-white shadow"></div>
-            <div class="bg-slate-900/95 border border-slate-600 rounded px-2 py-0.5 ml-2 shadow">
-              <div class="text-xs font-extrabold text-white leading-tight">${pt.name}</div>
-              <div class="text-[10px] font-mono text-slate-400">km ${pt.km.toFixed(3).replace('.', ',')} • ${pt.gps.lat.toFixed(5)}N, ${pt.gps.lon.toFixed(5)}E</div>
-            </div>
-          `;
+        const passedInfo = state.passedWaypoints[`${train.id}_${idx}`];
+        const isPassed = Boolean(passedInfo);
+
+        let badgeHtml = '';
+        if (pt.type === 'station') {
+          badgeHtml = `<div class="w-4 h-4 rounded-sm ${isPassed ? 'bg-emerald-500' : 'bg-blue-500'} border-2 border-white shadow"></div>`;
         } else if (pt.type === 'crossing') {
-          badgeHtml = `
-            <div class="w-5 h-5 rounded-full bg-amber-500 text-slate-950 font-extrabold text-xs flex items-center justify-center border-2 border-white shadow">✕</div>
-            <div class="bg-amber-950/90 border border-amber-600 rounded px-2 py-0.5 ml-2 shadow">
-              <div class="text-xs font-extrabold text-amber-300 leading-tight">⚠ PŘEJEZD (Houkat!)</div>
-              <div class="text-[10px] font-mono text-amber-200/80">km ${pt.km.toFixed(3).replace('.', ',')} • ${pt.gps.lat.toFixed(5)}N, ${pt.gps.lon.toFixed(5)}E</div>
-            </div>
-          `;
-        } else if (pt.type === 'limit') {
-          badgeHtml = `
-            <div class="w-4 h-4 rounded-full bg-slate-200 text-slate-950 font-extrabold text-[10px] flex items-center justify-center border border-slate-900 shadow">V</div>
-            <div class="bg-slate-800/95 border border-slate-500 rounded px-2 py-0.5 ml-2">
-              <div class="text-[11px] font-bold text-slate-200 leading-tight">Hranice areálu (5 / 15 km/h)</div>
-              <div class="text-[10px] font-mono text-slate-400">km ${pt.km.toFixed(3).replace('.', ',')} • ${pt.gps.lat.toFixed(5)}N, ${pt.gps.lon.toFixed(5)}E</div>
-            </div>
-          `;
-        } else if (pt.type === 'bumper') {
-          badgeHtml = `
-            <div class="w-6 h-2.5 bg-red-600 border border-white rounded-xs shadow"></div>
-            <div class="bg-red-950/95 border border-red-500 rounded px-2 py-0.5 ml-2 shadow">
-              <div class="text-xs font-extrabold text-red-300 leading-tight">🛑 ZARÁŽEDLO (Šturc)</div>
-              <div class="text-[10px] font-mono text-red-200/80">km ${pt.km.toFixed(3).replace('.', ',')} • ${pt.gps.lat.toFixed(5)}N, ${pt.gps.lon.toFixed(5)}E</div>
-            </div>
-          `;
+          badgeHtml = `<div class="w-5 h-5 rounded-full ${isPassed ? 'bg-emerald-500 text-slate-950' : 'bg-amber-500 text-slate-950'} border-2 border-slate-950 font-black text-[11px] flex items-center justify-center shadow">✕</div>`;
+        } else {
+          badgeHtml = `<div class="w-4 h-4 rounded-full ${isPassed ? 'bg-emerald-400' : 'bg-white'} text-slate-950 border-2 border-amber-500 font-black text-[10px] flex items-center justify-center shadow">V</div>`;
         }
 
+        const boxStyle = isPassed
+          ? 'bg-emerald-950/80 border-emerald-600/80 text-emerald-100'
+          : (pt.type === 'crossing'
+            ? 'bg-amber-950/90 border-amber-500 text-amber-100'
+            : (pt.type === 'station'
+              ? 'bg-blue-950/90 border-blue-500 text-white'
+              : 'bg-slate-900/90 border-slate-600 text-slate-100'));
+
         html += `
-          <div class="absolute left-[63px] sm:left-[71px] right-2 flex items-center -translate-y-1/2" style="bottom: ${bottomPct}%;">
-            ${badgeHtml}
+          <div class="absolute left-[63px] sm:left-[71px] right-2 flex items-center gap-2 -translate-y-1/2 transition-all duration-150 ease-out" style="bottom: ${bottomPct}%">
+            <div class="shrink-0 z-10">${badgeHtml}</div>
+            <div class="flex-1 border ${boxStyle} rounded px-2 py-1 shadow">
+              <div class="flex items-center justify-between gap-1">
+                <span class="font-extrabold text-xs leading-tight">${pt.shortName}</span>
+                <span class="font-mono text-[10px] opacity-80 shrink-0">km ${pt.km.toFixed(3).replace('.', ',')}</span>
+              </div>
+              <div class="text-[10px] opacity-80 leading-tight truncate">${pt.note}</div>
+            </div>
           </div>
         `;
       });
       pointsLayer.innerHTML = html;
 
-      // Posun žlutého ukazatele polohy drezíny
-      const marker = document.getElementById('drezinaMarker');
-      const markerBottomPct = kmToBottomPct(state.currentKm);
-      marker.style.bottom = `${markerBottomPct}%`;
-      marker.style.transform = 'translateY(50%)';
-
+      document.getElementById('markerVehicleBadge').textContent = train.id;
       document.getElementById('markerPosLabel').textContent = `km ${state.currentKm.toFixed(3).replace('.', ',')}`;
       document.getElementById('currentKmDisplay').textContent = `km ${state.currentKm.toFixed(3).replace('.', ',')}`;
-      document.getElementById('markerArrow').textContent = '▲';
 
-      // Stav drezíny (ve stanici / na trati)
-      const statusText = document.getElementById('markerStatusText');
-      if (state.currentKm <= 0.012) {
-        statusText.textContent = 'SENDRAŽICE';
-      } else if (state.currentKm >= STOP_KM - 0.008 && state.currentKm <= STOP_KM + 0.008) {
-        statusText.textContent = 'U HŘBITOVA';
-      } else if (state.currentKm > STOP_KM + 0.008) {
-        statusText.textContent = 'POZOR ŠTURC!';
-      } else {
-        statusText.textContent = 'JÍZDA PO TRATI';
-      }
-
-      // Výpočet nejbližšího bodu před drezínou
-      let aheadPoints = [];
-      if (isOut) {
-        aheadPoints = TRACK_POINTS.filter(p => p.km > state.currentKm + 0.002).sort((a, b) => a.km - b.km);
-      } else {
-        aheadPoints = TRACK_POINTS.filter(p => p.km < state.currentKm - 0.002).sort((a, b) => b.km - a.km);
-      }
-
-      const nextNameEl = document.getElementById('nextEventName');
-      const nextDistEl = document.getElementById('nextEventDist');
-      if (aheadPoints.length > 0) {
-        const nextPt = aheadPoints[0];
-        const distMeters = Math.round(Math.abs(nextPt.km - state.currentKm) * 1000);
-        nextNameEl.textContent = nextPt.name;
-        nextDistEl.textContent = `${distMeters} m`;
-      } else {
-        nextNameEl.textContent = isOut ? 'Cílová stanice U Hřbitova' : 'Cílová stanice Kolín-Sendražice';
-        nextDistEl.textContent = '0 m';
-      }
-    }
-
-    function renderSjrTable(train, isOut) {
-      document.getElementById('sjrTrainTitle').textContent = train.id;
-      document.getElementById('sjrRouteTitle').textContent = `${train.from} → ${train.to}`;
-      document.getElementById('sjrDriverName').textContent = train.driver || 'Neurčeno';
-      document.getElementById('sjrTraineeName').textContent = train.trainee || 'Bez zácviku';
-
-      const fmtKm = (val) => val.toFixed(3).replace('.', ',');
-
-      // Sestavení řádků SJŘ podle směru vlaku s vypočtenou kilometráží
-      const rows = isOut ? [
-        { km: fmtKm(0), kmNum: 0.000, name: 'Kolín-Sendražice', arr: '—', dep: train.depTime, vmax: '5', note: train.connection, isStation: true },
-        { km: fmtKm(YARD_LIMIT_KM), kmNum: YARD_LIMIT_KM, name: 'Hranice areálu KŘD', arr: '|', dep: '|', vmax: '15', note: 'Zvýšení rychlosti na 15 km/h', isStation: false },
-        { km: fmtKm(CROSSING_KM), kmNum: CROSSING_KM, name: 'Přejezd polní / cyklostezka', arr: '|', dep: '|', vmax: '15', note: 'Dávat výstrahu houkačkou', isStation: false },
-        { km: fmtKm(STOP_KM), kmNum: STOP_KM, name: 'Sendražice-Ovčárecká (U Hřbitova)', arr: train.arrTime, dep: '—', vmax: '15', note: 'Výstup a nástup cestujících', isStation: true },
-        { km: fmtKm(TRACK_LENGTH_KM), kmNum: TRACK_LENGTH_KM, name: 'Zarážedlo (konec kusé koleje)', arr: '—', dep: '—', vmax: '0', note: 'Zastavit min. 15 m před šturcem!', isStation: false }
-      ] : [
-        { km: fmtKm(STOP_KM), kmNum: STOP_KM, name: 'Sendražice-Ovčárecká (U Hřbitova)', arr: '—', dep: train.depTime, vmax: '15', note: 'Odjezd směr Sendražice', isStation: true },
-        { km: fmtKm(CROSSING_KM), kmNum: CROSSING_KM, name: 'Přejezd polní / cyklostezka', arr: '|', dep: '|', vmax: '15', note: 'Dávat výstrahu houkačkou', isStation: false },
-        { km: fmtKm(YARD_LIMIT_KM), kmNum: YARD_LIMIT_KM, name: 'Hranice areálu KŘD', arr: '|', dep: '|', vmax: '5', note: 'Snížení rychlosti v areálu na 5 km/h!', isStation: false },
-        { km: fmtKm(0), kmNum: 0.000, name: 'Kolín-Sendražice', arr: train.arrTime, dep: '—', vmax: '5', note: train.connection, isStation: true }
-      ];
-
-      // Zvýraznění aktuálního řádku podle polohy drezíny
-      let activeRowIndex = 0;
-      let minDiff = Infinity;
-      rows.forEach((r, idx) => {
-        const diff = Math.abs(r.kmNum - state.currentKm);
-        if (diff < minDiff) {
-          minDiff = diff;
-          activeRowIndex = idx;
+      // Nejbližší bod před drezínou
+      let nearestAhead = null;
+      let minAheadMeters = Infinity;
+      line.points.forEach((pt, idx) => {
+        if (state.passedWaypoints[`${train.id}_${idx}`]) return;
+        const diffKm = isOut ? (pt.km - state.currentKm) : (state.currentKm - pt.km);
+        if (diffKm >= 0.002) {
+          const meters = Math.round(diffKm * 1000);
+          if (meters < minAheadMeters) {
+            minAheadMeters = meters;
+            nearestAhead = pt;
+          }
         }
       });
 
+      const nextNameEl = document.getElementById('nextEventName');
+      const nextDistEl = document.getElementById('nextEventDist');
+      const statusTextEl = document.getElementById('markerStatusText');
+
+      if (nearestAhead) {
+        nextNameEl.textContent = nearestAhead.name;
+        nextDistEl.textContent = `${minAheadMeters} m`;
+        statusTextEl.textContent = state.currentSpeedKmh > 0 ? 'V JÍZDĚ' : 'VE STANICI';
+      } else {
+        nextNameEl.textContent = train.to;
+        nextDistEl.textContent = '0 m';
+        statusTextEl.textContent = 'V CÍLI';
+      }
+
+      // Pravá tabulka SJŘ
       const tbody = document.getElementById('sjrTableBody');
-      tbody.innerHTML = rows.map((r, idx) => {
-        const isCurrent = idx === activeRowIndex;
-        const rowBg = isCurrent
-          ? 'bg-blue-900/60 border-l-4 border-l-yellow-400'
-          : (r.isStation ? 'bg-slate-900/80' : 'bg-[#0d1219]');
-        const nameStyle = r.isStation ? 'font-extrabold text-white' : 'text-slate-300';
+      tbody.innerHTML = train.stops.map((stop, idx) => {
+        const distDiff = Math.abs(state.currentKm - stop.km);
+        const isCurrent = distDiff <= 0.015;
+        const wpIdx = line.points.findIndex(p => Math.abs(p.km - stop.km) < 0.002);
+        const isPassed = wpIdx >= 0 && Boolean(state.passedWaypoints[`${train.id}_${wpIdx}`]);
+
+        let rowClass = 'transition-colors ';
+        if (isCurrent) {
+          rowClass += 'bg-blue-900/50 border-l-4 border-l-amber-400';
+        } else if (isPassed) {
+          rowClass += 'bg-emerald-950/35 text-emerald-200';
+        } else {
+          rowClass += idx % 2 === 0 ? 'bg-[#0f141c]' : 'bg-[#131923]';
+        }
 
         return `
-          <tr class="${rowBg} transition-colors">
-            <td class="py-2.5 px-2.5 border-r border-slate-800 font-mono text-xs text-slate-400">${r.km}</td>
-            <td class="py-2.5 px-2.5 border-r border-slate-800 ${nameStyle}">${r.name}</td>
-            <td class="py-2.5 px-2.5 border-r border-slate-800 font-mono text-center font-bold ${r.arr !== '—' && r.arr !== '|' ? 'text-sky-300' : 'text-slate-500'}">${r.arr}</td>
-            <td class="py-2.5 px-2.5 border-r border-slate-800 font-mono text-center font-bold ${r.dep !== '—' && r.dep !== '|' ? 'text-amber-300' : 'text-slate-500'}">${r.dep}</td>
-            <td class="py-2.5 px-2.5 border-r border-slate-800 font-mono text-center font-extrabold ${r.vmax === '5' ? 'text-amber-400' : 'text-white'}">${r.vmax}</td>
-            <td class="py-2.5 px-2.5 text-xs text-slate-300 hidden sm:table-cell">${r.note}</td>
+          <tr class="${rowClass}">
+            <td class="py-3.5 px-3 border-r border-slate-800 font-mono text-xs sm:text-sm text-slate-400">${stop.km.toFixed(3).replace('.', ',')}</td>
+            <td class="py-3.5 px-3 border-r border-slate-800 ${stop.isStation ? 'font-extrabold text-white text-base sm:text-lg' : 'text-slate-200'}">${stop.name}</td>
+            <td class="py-3.5 px-3 border-r border-slate-800 font-mono font-bold text-center text-sky-300 text-base">${stop.arr}</td>
+            <td class="py-3.5 px-3 border-r border-slate-800 font-mono font-bold text-center text-amber-300 text-base">${stop.dep}</td>
+            <td class="py-3.5 px-3 border-r border-slate-800 font-mono font-extrabold text-center ${stop.vmax === '5' ? 'text-amber-400' : 'text-sky-300'}">${stop.vmax}</td>
+            <td class="py-3.5 px-3 text-xs sm:text-sm text-slate-300 hidden sm:table-cell">${stop.note}</td>
           </tr>
         `;
       }).join('');
     }
 
     // =========================================================================
-    // 7. VYKRESLENÍ A EDITACE SMĚNÁŘE (19. 12. 2026)
+    // 7. SMĚNÁŘ (19. 12. 2026 + PŘIDÁVÁNÍ ŠICHET A OTEVŘENÍ JŘ)
     // =========================================================================
-    function renderSmenarTable() {
-      const tbody = document.getElementById('smenarTableBody');
-      tbody.innerHTML = state.trains.map((train, idx) => {
-        const isOut = train.direction === 'OUT';
-        const isSelected = idx === state.selectedTrainIndex;
-        const rowClass = isSelected
-          ? 'bg-blue-950/60'
-          : (train.completed ? 'bg-emerald-950/20 opacity-75' : 'hover:bg-slate-800/40');
+    function renderShifts() {
+      const container = document.getElementById('shiftsContainer');
+      if (!state.shifts || state.shifts.length === 0) {
+        container.innerHTML = `
+          <div class="bg-[#161e2b] border border-slate-700 rounded-xl p-8 text-center text-slate-400">
+            Zatím nemáš vytvořenou žádnou šichtu. Klikni vpravo nahoře na <strong class="text-emerald-400">+ Přidat šichtu</strong>.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = state.shifts.map((shift) => {
+        const trains = shift.trainIds
+          .map(id => TRAIN_DB.find(t => t.id === id))
+          .filter(Boolean);
+
+        const availableToAdd = TRAIN_DB.filter(t => !shift.trainIds.includes(t.id));
+
+        const rowsHtml = trains.map((t) => {
+          const isDone = Boolean(state.completedTrainIds[t.id]);
+          const isCurrent = state.selectedTrainId === t.id;
+          return `
+            <tr class="${isCurrent ? 'bg-blue-950/60' : 'hover:bg-slate-800/50'} border-b border-slate-800 text-xs sm:text-sm">
+              <td class="py-2.5 px-3 font-mono font-extrabold ${isDone ? 'text-emerald-400 line-through' : 'text-amber-400'}">${t.id}</td>
+              <td class="py-2.5 px-3 font-mono font-bold text-white">${t.depTime} – ${t.arrTime}</td>
+              <td class="py-2.5 px-3 text-slate-200 font-semibold">${t.from} → ${t.to}</td>
+              <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1.5">
+                <button onclick="openTrainInDis('${t.id}', '${shift.id}')" class="px-3 py-1.5 rounded bg-blue-700 hover:bg-blue-600 text-white font-extrabold text-xs transition">
+                  OTEVŘÍT JŘ ▶
+                </button>
+                <button onclick="removeTrainFromShift('${shift.id}', '${t.id}')" class="px-2 py-1.5 rounded bg-slate-800 hover:bg-red-900/80 text-slate-400 hover:text-red-200 font-bold text-xs transition" title="Odebrat spoj ze šichty">
+                  ✕
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
 
         return `
-          <tr class="${rowClass} transition">
-            <td class="py-2.5 px-3 font-mono font-extrabold text-amber-400 whitespace-nowrap">
-              ${train.id}
-              ${train.completed ? '<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-emerald-800 text-emerald-200 font-sans">ODJETO</span>' : ''}
-            </td>
-            <td class="py-2.5 px-3">
-              <div class="font-bold text-white text-xs sm:text-sm">${isOut ? 'Sendražice → U Hřbitova' : 'U Hřbitova → Sendražice'}</div>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${isOut ? 'bg-blue-900/70 text-blue-200' : 'bg-purple-900/70 text-purple-200'}">
-                ${isOut ? 'TAM' : 'ZPĚT'}
-              </span>
-            </td>
-            <td class="py-2.5 px-3 font-mono font-extrabold text-center text-amber-300">${train.depTime}</td>
-            <td class="py-2.5 px-3 font-mono font-bold text-center text-sky-300">${train.arrTime}</td>
-            <td class="py-2.5 px-3 text-xs text-slate-300 max-w-xs">${train.connection}</td>
-            <td class="py-2.5 px-3">
-              <input
-                type="text"
-                value="${escapeHtml(train.driver)}"
-                onchange="updateCrewMember(${idx}, 'driver', this.value)"
-                class="bg-slate-900 border border-slate-700 focus:border-blue-500 rounded px-2 py-1 text-xs font-bold text-white w-32 sm:w-36 focus:outline-none"
-                placeholder="Strojvedoucí"
-              />
-            </td>
-            <td class="py-2.5 px-3">
-              <input
-                type="text"
-                value="${escapeHtml(train.trainee || '')}"
-                onchange="updateCrewMember(${idx}, 'trainee', this.value)"
-                class="bg-slate-900 border border-slate-700 focus:border-blue-500 rounded px-2 py-1 text-xs font-bold text-emerald-300 w-32 sm:w-36 focus:outline-none"
-                placeholder="Zácvik"
-              />
-            </td>
-            <td class="py-2.5 px-3 text-right whitespace-nowrap">
-              <button
-                onclick="openTrainInDis(${idx})"
-                class="px-3 py-1.5 rounded-md bg-blue-700 hover:bg-blue-600 text-white font-extrabold text-xs shadow transition inline-flex items-center gap-1"
-              >
-                OTEVŘÍT JŘ ▶
-              </button>
-            </td>
-          </tr>
+          <div class="bg-[#161e2b] border border-slate-700 rounded-xl overflow-hidden shadow-lg">
+            <div class="bg-[#1d2738] border-b border-slate-700 p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-2 py-0.5 rounded bg-blue-900/80 border border-blue-600 text-blue-200 font-mono text-xs font-bold">${shift.date}</span>
+                  <h3 class="font-extrabold text-base sm:text-lg text-white">${shift.title}</h3>
+                  <span class="text-xs text-slate-400 font-mono">(${trains.length} spojů)</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-3 mt-2 text-xs">
+                  <label class="flex items-center gap-1.5 text-slate-300 font-bold">
+                    Strojvedoucí:
+                    <input type="text" value="${shift.driver || ''}" onchange="updateShiftField('${shift.id}', 'driver', this.value)" class="bg-slate-900 border border-slate-600 rounded px-2 py-1 text-amber-300 font-bold w-36 focus:outline-none focus:border-blue-500" />
+                  </label>
+                  <label class="flex items-center gap-1.5 text-slate-300 font-bold">
+                    Zácvik:
+                    <input type="text" value="${shift.trainee || ''}" onchange="updateShiftField('${shift.id}', 'trainee', this.value)" class="bg-slate-900 border border-slate-600 rounded px-2 py-1 text-emerald-300 font-bold w-36 focus:outline-none focus:border-blue-500" />
+                  </label>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2 flex-wrap">
+                ${availableToAdd.length > 0 ? `
+                  <div class="flex items-center gap-1">
+                    <select id="addTrainSelect_${shift.id}" class="bg-slate-900 border border-slate-600 rounded px-2 py-1.5 text-xs font-bold text-white">
+                      ${availableToAdd.map(t => `<option value="${t.id}">${t.id} (${t.depTime} ${t.direction === 'OUT' ? '→ U Hřbitova' : '→ Sendražice'})</option>`).join('')}
+                    </select>
+                    <button onclick="addTrainToShift('${shift.id}')" class="px-2.5 py-1.5 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs transition">+ Přidat spoj</button>
+                  </div>
+                ` : ''}
+                ${state.shifts.length > 1 ? `
+                  <button onclick="deleteShift('${shift.id}')" class="px-2.5 py-1.5 rounded bg-red-950 hover:bg-red-800 border border-red-700 text-red-200 font-bold text-xs transition">Smazat šichtu</button>
+                ` : ''}
+              </div>
+            </div>
+
+            <div class="overflow-x-auto max-h-[520px] dis-scroll">
+              <table class="w-full text-left border-collapse">
+                <thead class="sticky top-0 bg-slate-900 text-slate-400 text-[11px] uppercase font-extrabold border-b border-slate-700">
+                  <tr>
+                    <th class="py-2 px-3 w-28">Vlak</th>
+                    <th class="py-2 px-3 w-32">Čas jízdy</th>
+                    <th class="py-2 px-3">Trasa spoje</th>
+                    <th class="py-2 px-3 text-right">Akce</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${rowsHtml || '<tr><td colspan="4" class="py-6 text-center text-slate-400 text-sm">Šichta neobsahuje žádné spoje.</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+          </div>
         `;
       }).join('');
     }
 
-    function updateCrewMember(trainIndex, field, value) {
-      state.trains[trainIndex][field] = value.trim();
-      saveState();
-      showToast('Uloženo do směnáře.');
+    function openAddShiftModal() {
+      document.getElementById('newShiftTitle').value = 'Vánoční jízdy drezínou (19. 12. 2026)';
+      document.getElementById('addShiftModal').classList.remove('hidden');
     }
 
-    function applyCrewToAll() {
-      const driver = document.getElementById('bulkDriverInput').value.trim();
-      const trainee = document.getElementById('bulkTraineeInput').value.trim();
-      state.trains.forEach(t => {
-        if (driver) t.driver = driver;
-        t.trainee = trainee;
-      });
-      saveState();
-      renderSmenarTable();
-      showToast('Četa (Strojvedoucí + Zácvik) byla propsána na všechny vlaky dne 19. 12. 2026.');
+    function closeAddShiftModal() {
+      document.getElementById('addShiftModal').classList.add('hidden');
     }
 
-    function resetCrewToDefault() {
-      document.getElementById('bulkDriverInput').value = 'Pavel Černík';
-      document.getElementById('bulkTraineeInput').value = 'Tomáš Novák';
-      state.trains.forEach(t => {
-        t.driver = 'Pavel Černík';
-        t.trainee = 'Tomáš Novák';
-      });
+    function createNewShift() {
+      const title = document.getElementById('newShiftTitle').value.trim() || 'Šichta KŘD (19. 12. 2026)';
+      const date = document.getElementById('newShiftDate').value || '2026-12-19';
+      const driver = document.getElementById('newShiftDriver').value.trim() || 'Pavel Černík';
+      const trainee = document.getElementById('newShiftTrainee').value.trim();
+      const preset = document.getElementById('newShiftPreset').value;
+
+      const newShift = {
+        id: `shift_${Date.now()}`,
+        title,
+        date,
+        driver,
+        trainee,
+        trainIds: preset === 'DREZINA_ALL' ? TRAIN_DB.map(t => t.id) : []
+      };
+
+      state.shifts.unshift(newShift);
+      state.activeShiftId = newShift.id;
       saveState();
-      renderSmenarTable();
-      showToast('Obnovena výchozí četa: Pavel Černík (strojvedoucí) a Tomáš Novák (zácvik).');
+      closeAddShiftModal();
+      renderShifts();
+      showToast(`Vytvořena šichta: ${title}`);
+    }
+
+    function deleteShift(shiftId) {
+      state.shifts = state.shifts.filter(s => s.id !== shiftId);
+      if (state.activeShiftId === shiftId && state.shifts.length > 0) {
+        state.activeShiftId = state.shifts[0].id;
+      }
+      saveState();
+      renderShifts();
+      showToast('Šichta byla odstraněna.');
+    }
+
+    function updateShiftField(shiftId, field, value) {
+      const shift = state.shifts.find(s => s.id === shiftId);
+      if (!shift) return;
+      shift[field] = value.trim();
+      saveState();
+      if (state.activeTab === 'dis') renderDisView();
+      showToast('Údaje čety uloženy.');
+    }
+
+    function addTrainToShift(shiftId) {
+      const shift = state.shifts.find(s => s.id === shiftId);
+      const sel = document.getElementById(`addTrainSelect_${shiftId}`);
+      if (!shift || !sel || !sel.value) return;
+      if (!shift.trainIds.includes(sel.value)) {
+        shift.trainIds.push(sel.value);
+        shift.trainIds.sort((a, b) => {
+          const ia = TRAIN_DB.findIndex(t => t.id === a);
+          const ib = TRAIN_DB.findIndex(t => t.id === b);
+          return ia - ib;
+        });
+        saveState();
+        renderShifts();
+        showToast(`Spoj ${sel.value} přidán do šichty.`);
+      }
+    }
+
+    function removeTrainFromShift(shiftId, trainId) {
+      const shift = state.shifts.find(s => s.id === shiftId);
+      if (!shift) return;
+      shift.trainIds = shift.trainIds.filter(id => id !== trainId);
+      saveState();
+      renderShifts();
+      showToast(`Spoj ${trainId} odebrán ze šichty.`);
     }
 
     // =========================================================================
-    // 8. POMOCNÉ FUNKCE (HODINY, NOTIFIKACE, INICIALIZACE)
+    // 8. NOTIFIKACE, HODINY A INICIALIZACE
     // =========================================================================
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    let toastTimeout = null;
+    let toastTimer = null;
     function showToast(msg) {
       const banner = document.getElementById('toastBanner');
-      const text = document.getElementById('toastText');
-      text.textContent = msg;
+      const textEl = document.getElementById('toastText');
+      if (!banner || !textEl) return;
+      textEl.textContent = msg;
       banner.classList.remove('hidden');
-      if (toastTimeout) clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => {
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
         banner.classList.add('hidden');
       }, 3200);
     }
 
     function updateClock() {
-      const now = new Date();
-      const hh = String(now.getHours()).padStart(2, '0');
-      const mm = String(now.getMinutes()).padStart(2, '0');
-      const ss = String(now.getSeconds()).padStart(2, '0');
-      document.getElementById('liveClock').textContent = `${hh}:${mm}:${ss}`;
+      const el = document.getElementById('liveClock');
+      if (el) {
+        el.textContent = new Date().toLocaleTimeString('cs-CZ');
+      }
     }
 
-    // Start aplikace po načtení okna
     window.onload = function () {
       loadState();
+      syncSliderWithLine();
+      syncTratSliderWithLine();
+      renderDisView();
       updateClock();
       setInterval(updateClock, 1000);
-
-      // Synchronizace popisků a rozsahu posuvníku podle vypočtené délky trati
-      const maxMeters = Math.round(TRACK_LENGTH_KM * 1000);
-      const simSlider = document.getElementById('simSlider');
-      if (simSlider) simSlider.max = maxMeters;
-      const sliderLabel = document.getElementById('simSliderLabel');
-      if (sliderLabel) sliderLabel.textContent = `Posuv polohy na trati (0,000 – ${TRACK_LENGTH_KM.toFixed(3).replace('.', ',')} km):`;
-      const crossLabel = document.getElementById('simSliderCrossingLabel');
-      if (crossLabel) crossLabel.textContent = `${CROSSING_KM.toFixed(3).replace('.', ',')} Přejezd`;
-      const endLabel = document.getElementById('simSliderEndLabel');
-      if (endLabel) endLabel.textContent = `${TRACK_LENGTH_KM.toFixed(3).replace('.', ',')} Zarážedlo`;
-
-      const hintEl = document.getElementById('gpsProtocolHint');
-      if (hintEl && window.location.protocol === 'file:') {
-        hintEl.textContent = 'Lokální soubor (file://): funguje simulace, pro živé GPS dejte na HTTPS';
-        hintEl.classList.add('text-amber-400');
-      }
-      renderDisView();
     };
   </script>
 </body>
