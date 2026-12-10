@@ -235,6 +235,12 @@
 
       <!-- Spodní ovládání simulace polohy (pro testování na stole nebo při výpadku GPS) -->
       <div class="bg-slate-900/90 border border-slate-700 rounded-lg p-2.5 mt-1">
+        <!-- Diagnostický řádek živého GPS signálu (ověření příjmu i mimo trať) -->
+        <div id="gpsTelemetryBox" class="hidden mb-2 px-2.5 py-1.5 rounded bg-emerald-950/60 border border-emerald-700/80 text-[11px] font-mono flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <span class="text-emerald-300 font-bold" id="gpsRawCoords">GPS: čekám na fix družic...</span>
+          <span class="text-slate-300" id="gpsAccuracyInfo">Přesnost: — • Odchylka od osy: —</span>
+        </div>
+
         <div class="flex items-center justify-between text-xs mb-1.5">
           <span class="font-bold text-slate-300 flex items-center gap-1">
             <span id="simSliderLabel">Posuv polohy na trati (0,000 – 0,198 km):</span>
@@ -771,7 +777,34 @@
       return Number(Math.max(0, Math.min(TRACK_LENGTH_KM, bestKm)).toFixed(3));
     }
 
+    // Výpočet kolmé vzdálenosti tabletu od osy koleje v metrech (pro diagnostiku GPS)
+    function distanceFromTrackMeters(lat, lon) {
+      let minMeters = Infinity;
+      TRACK_SEGMENTS.forEach((seg) => {
+        const ax = seg.start.lon;
+        const ay = seg.start.lat;
+        const bx = seg.end.lon;
+        const by = seg.end.lat;
+
+        const abx = bx - ax;
+        const aby = by - ay;
+        const apx = lon - ax;
+        const apy = lat - ay;
+
+        const abLenSq = abx * abx + aby * aby;
+        let t = abLenSq === 0 ? 0 : (apx * abx + apy * aby) / abLenSq;
+        t = Math.max(0, Math.min(1, t));
+
+        const projLon = ax + t * abx;
+        const projLat = ay + t * aby;
+        const meters = haversineDistanceKm({ lat, lon }, { lat: projLat, lon: projLon }) * 1000;
+        if (meters < minMeters) minMeters = meters;
+      });
+      return Math.round(minMeters);
+    }
+
     function toggleRealGps() {
+      const telemetryBox = document.getElementById('gpsTelemetryBox');
       if (state.useRealGps) {
         // Vypnout reálnou GPS -> přepnout na simulaci
         if (state.gpsWatchId !== null && navigator.geolocation) {
@@ -780,6 +813,7 @@
         }
         state.useRealGps = false;
         state.currentSpeedKmh = 0;
+        if (telemetryBox) telemetryBox.classList.add('hidden');
         updateGpsStatusUi();
         renderDisView();
         showToast('Přepnuto na ruční simulaci polohy.');
@@ -794,21 +828,41 @@
         }
         stopAutoSimDrive();
         state.useRealGps = true;
+        if (telemetryBox) {
+          telemetryBox.classList.remove('hidden');
+          document.getElementById('gpsRawCoords').textContent = 'GPS: vyhledávám satelity...';
+          document.getElementById('gpsAccuracyInfo').textContent = 'Přesnost: — • Odchylka od osy: —';
+        }
         updateGpsStatusUi();
         showToast('Aktivuji GPS přijímač tabletu...');
 
         state.gpsWatchId = navigator.geolocation.watchPosition(
           (pos) => {
-            const { latitude, longitude, speed } = pos.coords;
+            const { latitude, longitude, speed, accuracy } = pos.coords;
             state.currentKm = projectGpsToTrackKm(latitude, longitude);
             // speed je v m/s -> převod na km/h
             state.currentSpeedKmh = speed !== null && !isNaN(speed) ? Math.round(speed * 3.6) : 0;
             document.getElementById('simSlider').value = Math.round(state.currentKm * 1000);
+
+            // Aktualizace diagnostického řádku GPS telemetrie
+            if (telemetryBox) {
+              const offTrackMeters = distanceFromTrackMeters(latitude, longitude);
+              const accMeters = accuracy ? Math.round(accuracy) : '?';
+              const nowStr = new Date().toLocaleTimeString('cs-CZ');
+              document.getElementById('gpsRawCoords').textContent =
+                `GPS FIX (${nowStr}): ${latitude.toFixed(6)}N, ${longitude.toFixed(6)}E`;
+              document.getElementById('gpsAccuracyInfo').textContent =
+                `Přesnost: ±${accMeters} m • Od trati: ${offTrackMeters} m`;
+            }
+
             renderDisView();
           },
           (err) => {
             console.warn('GPS chyba:', err);
             const isFile = window.location.protocol === 'file:';
+            if (telemetryBox) {
+              document.getElementById('gpsRawCoords').textContent = `CHYBA GPS (kód ${err.code}): ${err.message}`;
+            }
             showToast(isFile
               ? 'GPS blokováno (file://). Pro živou GPS otevřete přes HTTPS (např. Webnode / GitHub).'
               : 'GPS signál nedostupný – zkontrolujte oprávnění polohy v Chromu.'
