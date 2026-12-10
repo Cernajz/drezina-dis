@@ -237,7 +237,7 @@
       <div class="bg-slate-900/90 border border-slate-700 rounded-lg p-2.5 mt-1">
         <div class="flex items-center justify-between text-xs mb-1.5">
           <span class="font-bold text-slate-300 flex items-center gap-1">
-            <span>Posuv polohy na trati (0,000 – 0,440 km):</span>
+            <span id="simSliderLabel">Posuv polohy na trati (0,000 – 0,198 km):</span>
           </span>
           <div class="flex items-center gap-1.5">
             <button id="btnAutoDrive" onclick="toggleAutoSimDrive()" class="px-2 py-0.5 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-[11px] transition">
@@ -248,11 +248,11 @@
             </button>
           </div>
         </div>
-        <input id="simSlider" type="range" min="0" max="440" value="0" step="1" class="w-full" oninput="onManualSliderChange(this.value)" />
+        <input id="simSlider" type="range" min="0" max="198" value="0" step="1" class="w-full" oninput="onManualSliderChange(this.value)" />
         <div class="flex justify-between text-[10px] font-mono text-slate-400 mt-1">
           <span>0,000 Sendražice</span>
-          <span>0,145 Přejezd</span>
-          <span>0,440 Zarážedlo</span>
+          <span id="simSliderCrossingLabel">0,065 Přejezd</span>
+          <span id="simSliderEndLabel">0,198 Zarážedlo</span>
         </div>
       </div>
     </section>
@@ -309,7 +309,7 @@
         <div class="bg-amber-950/40 border border-amber-700/70 rounded-lg p-2.5 mb-3 text-xs text-amber-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div class="flex items-start gap-2">
             <span class="bg-amber-500 text-slate-950 font-extrabold px-1.5 py-0.5 rounded text-[11px] shrink-0">POZOR</span>
-            <span id="sjrOperationalNote">V areálu KŘD (km 0,000 – 0,095) max. 5 km/h. Před přejezdem (km 0,145) dávat výstrahu houkačkou! U Hřbitova zastavit min. 15 m před zarážedlem.</span>
+            <span id="sjrOperationalNote">V areálu KŘD max. 5 km/h. Před přejezdem dávat výstrahu houkačkou! U Hřbitova zastavit min. 15 m před zarážedlem.</span>
           </div>
           <button onclick="markCurrentTrainCompleted()" class="px-3 py-1.5 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold text-xs shrink-0 transition">
             ✓ Potvrdit odjetí spoje
@@ -452,21 +452,104 @@
 
   <script>
     // =========================================================================
-    // 1. GEOMETRIE TRATI A TRAŤOVÉ BODY (Kolín-Sendražice -> U Hřbitova)
+    // 1. GEOMETRIE TRATI A SKUTEČNÉ GPS BODY (POLYLINE PO REÁLNÉ KOLEJI)
     // =========================================================================
-    // Reálné GPS souřadnice úseku ze zadané mapy (depo Sendražice -> konec koleje u Hřbitovní)
-    const TRACK_START_GPS = { lat: 50.04850, lon: 15.22180 }; // km 0,000 ŽST Kolín-Sendražice
-    const TRACK_END_GPS   = { lat: 50.04530, lon: 15.21850 }; // km 0,440 Zarážedlo u Hřbitova
-    const TRACK_LENGTH_KM = 0.440; // Celková délka úseku 440 metrů
-    const YARD_LIMIT_KM   = 0.095; // Hranice areálu KŘD (do 0,095 km max 5 km/h, pak 15 km/h)
+    // Skutečné zaměřené GPS souřadnice z Mapy.cz:
+    const GPS_WAYPOINTS = {
+      platform:  { lat: 50.0526358, lon: 15.2240839 }, // ŽST Kolín-Sendražice (nástupiště)
+      yardLimit: { lat: 50.0519878, lon: 15.2230750 }, // Hranice areálu KŘD (5 / 15 km/h)
+      crossing:  { lat: 50.0517103, lon: 15.2227544 }, // Železniční přejezd (cyklostezka 4348)
+      bumper:    { lat: 50.0502603, lon: 15.2214236 }  // Zarážedlo (konec kusé koleje)
+    };
 
-    // Významné body na trati
+    // Přesný Haversine výpočet vzdálenosti mezi dvěma GPS body v kilometrech
+    function haversineDistanceKm(p1, p2) {
+      const R = 6371.0; // Poloměr Země v km
+      const toRad = (deg) => (deg * Math.PI) / 180;
+      const dLat = toRad(p2.lat - p1.lat);
+      const dLon = toRad(p2.lon - p1.lon);
+      const lat1 = toRad(p1.lat);
+      const lat2 = toRad(p2.lat);
+
+      const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(lat1) * Math.cos(lat2) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return R * c;
+    }
+
+    // Délky jednotlivých úseků po skutečné geometrii koleje:
+    const SEG_1_KM = haversineDistanceKm(GPS_WAYPOINTS.platform, GPS_WAYPOINTS.yardLimit); // ~0,102 km
+    const SEG_2_KM = haversineDistanceKm(GPS_WAYPOINTS.yardLimit, GPS_WAYPOINTS.crossing); // ~0,038 km
+    const SEG_3_KM = haversineDistanceKm(GPS_WAYPOINTS.crossing, GPS_WAYPOINTS.bumper);    // ~0,187 km
+
+    const YARD_LIMIT_KM   = Number(SEG_1_KM.toFixed(3));
+    const CROSSING_KM     = Number((SEG_1_KM + SEG_2_KM).toFixed(3));
+    const TRACK_LENGTH_KM = Number((SEG_1_KM + SEG_2_KM + SEG_3_KM).toFixed(3));
+    // Zastávka Sendražice-Ovčárecká (U Hřbitova) leží 15 m (0,015 km) před zarážedlem
+    const STOP_KM         = Number(Math.max(CROSSING_KM + 0.010, TRACK_LENGTH_KM - 0.015).toFixed(3));
+
+    // Výpočet GPS souřadnic zastávky U Hřbitova 15 m před zarážedlem na posledním úseku
+    const stopRatioOnSeg3 = (SEG_3_KM - 0.015) / SEG_3_KM;
+    const STOP_GPS = {
+      lat: Number((GPS_WAYPOINTS.crossing.lat + (GPS_WAYPOINTS.bumper.lat - GPS_WAYPOINTS.crossing.lat) * stopRatioOnSeg3).toFixed(7)),
+      lon: Number((GPS_WAYPOINTS.crossing.lon + (GPS_WAYPOINTS.bumper.lon - GPS_WAYPOINTS.crossing.lon) * stopRatioOnSeg3).toFixed(7))
+    };
+
+    // Významné body na trati s reálnou kilometráží i zaměřenými GPS souřadnicemi
     const TRACK_POINTS = [
-      { km: 0.000, name: 'ŽST Kolín-Sendražice', shortName: 'Sendražice', type: 'station', vmaxAfter: 5, note: 'Výchozí stanice, přestup Býchory' },
-      { km: 0.095, name: 'Hranice areálu KŘD', shortName: 'Areál KŘD', type: 'limit', vmaxAfter: 15, note: 'Změna Vmax: 5 / 15 km/h' },
-      { km: 0.145, name: 'Železniční přejezd (polní/cyklo)', shortName: 'Přejezd', type: 'crossing', vmaxAfter: 15, note: 'Dávat výstrahu houkačkou!' },
-      { km: 0.415, name: 'Sendražice-Ovčárecká (U Hřbitova)', shortName: 'U Hřbitova', type: 'stop', vmaxAfter: 15, note: 'Zastávka pro výstup/nástup' },
-      { km: 0.440, name: 'Konec koleje – Zarážedlo', shortName: 'Zarážedlo', type: 'bumper', vmaxAfter: 0, note: 'Šturc – zastavit min. 15 m před!' }
+      {
+        km: 0.000,
+        gps: GPS_WAYPOINTS.platform,
+        name: 'ŽST Kolín-Sendražice',
+        shortName: 'Sendražice',
+        type: 'station',
+        vmaxAfter: 5,
+        note: 'Výchozí stanice, přestup Býchory'
+      },
+      {
+        km: YARD_LIMIT_KM,
+        gps: GPS_WAYPOINTS.yardLimit,
+        name: 'Hranice areálu KŘD',
+        shortName: 'Areál KŘD',
+        type: 'limit',
+        vmaxAfter: 15,
+        note: 'Změna Vmax: 5 / 15 km/h'
+      },
+      {
+        km: CROSSING_KM,
+        gps: GPS_WAYPOINTS.crossing,
+        name: 'Železniční přejezd (cyklo 4348)',
+        shortName: 'Přejezd',
+        type: 'crossing',
+        vmaxAfter: 15,
+        note: 'Dávat výstrahu houkačkou!'
+      },
+      {
+        km: STOP_KM,
+        gps: STOP_GPS,
+        name: 'Sendražice-Ovčárecká (U Hřbitova)',
+        shortName: 'U Hřbitova',
+        type: 'stop',
+        vmaxAfter: 15,
+        note: 'Zastávka pro výstup/nástup'
+      },
+      {
+        km: TRACK_LENGTH_KM,
+        gps: GPS_WAYPOINTS.bumper,
+        name: 'Konec koleje – Zarážedlo',
+        shortName: 'Zarážedlo',
+        type: 'bumper',
+        vmaxAfter: 0,
+        note: 'Šturc – zastavit min. 15 m před!'
+      }
+    ];
+
+    // Seznam lomených úseků koleje pro přesnou projekci GPS polohy
+    const TRACK_SEGMENTS = [
+      { start: GPS_WAYPOINTS.platform,  end: GPS_WAYPOINTS.yardLimit, startKm: 0.000,         lenKm: SEG_1_KM },
+      { start: GPS_WAYPOINTS.yardLimit, end: GPS_WAYPOINTS.crossing,  startKm: YARD_LIMIT_KM, lenKm: SEG_2_KM },
+      { start: GPS_WAYPOINTS.crossing,  end: GPS_WAYPOINTS.bumper,    startKm: CROSSING_KM,   lenKm: SEG_3_KM }
     ];
 
     // =========================================================================
@@ -611,7 +694,7 @@
       if (train.direction === 'OUT') {
         state.currentKm = 0.000;
       } else {
-        state.currentKm = 0.415; // Nástupiště U Hřbitova
+        state.currentKm = STOP_KM; // Nástupiště U Hřbitova
       }
       document.getElementById('simSlider').value = Math.round(state.currentKm * 1000);
       switchTab('dis');
@@ -655,24 +738,37 @@
     // =========================================================================
     // 5. VÝPOČTY GPS A SIMULACE POHYBU PO TRATI
     // =========================================================================
-    // Projekce reálné GPS polohy na úsečku trati Sendražice (0,000) -> U Hřbitova (0,440)
+    // Projekce reálné GPS polohy na nejbližší úsek lomené čáry koleje (0,000 až konec trati)
     function projectGpsToTrackKm(lat, lon) {
-      const ax = TRACK_START_GPS.lon;
-      const ay = TRACK_START_GPS.lat;
-      const bx = TRACK_END_GPS.lon;
-      const by = TRACK_END_GPS.lat;
+      let bestKm = 0;
+      let minDistSq = Infinity;
 
-      const abx = bx - ax;
-      const aby = by - ay;
-      const apx = lon - ax;
-      const apy = lat - ay;
+      TRACK_SEGMENTS.forEach((seg) => {
+        const ax = seg.start.lon;
+        const ay = seg.start.lat;
+        const bx = seg.end.lon;
+        const by = seg.end.lat;
 
-      const abLenSq = abx * abx + aby * aby;
-      if (abLenSq === 0) return 0;
+        const abx = bx - ax;
+        const aby = by - ay;
+        const apx = lon - ax;
+        const apy = lat - ay;
 
-      let t = (apx * abx + apy * aby) / abLenSq;
-      t = Math.max(0, Math.min(1, t));
-      return Number((t * TRACK_LENGTH_KM).toFixed(3));
+        const abLenSq = abx * abx + aby * aby;
+        let t = abLenSq === 0 ? 0 : (apx * abx + apy * aby) / abLenSq;
+        t = Math.max(0, Math.min(1, t));
+
+        const projX = ax + t * abx;
+        const projY = ay + t * aby;
+        const distSq = (lon - projX) * (lon - projX) + (lat - projY) * (lat - projY);
+
+        if (distSq < minDistSq) {
+          minDistSq = distSq;
+          bestKm = seg.startKm + t * seg.lenKm;
+        }
+      });
+
+      return Number(Math.max(0, Math.min(TRACK_LENGTH_KM, bestKm)).toFixed(3));
     }
 
     function toggleRealGps() {
@@ -756,7 +852,7 @@
     function resetPositionToStart() {
       stopAutoSimDrive();
       const train = state.trains[state.selectedTrainIndex];
-      state.currentKm = train.direction === 'OUT' ? 0.000 : 0.415;
+      state.currentKm = train.direction === 'OUT' ? 0.000 : STOP_KM;
       state.currentSpeedKmh = 0;
       document.getElementById('simSlider').value = Math.round(state.currentKm * 1000);
       renderDisView();
@@ -782,10 +878,10 @@
         const targetSpeed = inYard ? 5 : 14;
         state.currentSpeedKmh = targetSpeed;
 
-        const stepKm = (targetSpeed / 3600) * 0.25 * 4; // zrychlený náhled 4x
+        const stepKm = (targetSpeed / 3600) * 0.25 * 2.5; // plynulý zrychlený náhled
         if (isOut) {
-          state.currentKm = Math.min(0.415, Number((state.currentKm + stepKm).toFixed(3)));
-          if (state.currentKm >= 0.415) {
+          state.currentKm = Math.min(STOP_KM, Number((state.currentKm + stepKm).toFixed(3)));
+          if (state.currentKm >= STOP_KM) {
             state.currentSpeedKmh = 0;
             stopAutoSimDrive();
             showToast('Drezína dojela do zastávky U Hřbitova.');
@@ -894,7 +990,7 @@
             <div class="w-4 h-4 rounded-sm bg-blue-600 border-2 border-white shadow"></div>
             <div class="bg-slate-900/95 border border-slate-600 rounded px-2 py-0.5 ml-2 shadow">
               <div class="text-xs font-extrabold text-white leading-tight">${pt.name}</div>
-              <div class="text-[10px] font-mono text-slate-400">km ${pt.km.toFixed(3).replace('.', ',')}</div>
+              <div class="text-[10px] font-mono text-slate-400">km ${pt.km.toFixed(3).replace('.', ',')} • ${pt.gps.lat.toFixed(5)}N, ${pt.gps.lon.toFixed(5)}E</div>
             </div>
           `;
         } else if (pt.type === 'crossing') {
@@ -902,7 +998,7 @@
             <div class="w-5 h-5 rounded-full bg-amber-500 text-slate-950 font-extrabold text-xs flex items-center justify-center border-2 border-white shadow">✕</div>
             <div class="bg-amber-950/90 border border-amber-600 rounded px-2 py-0.5 ml-2 shadow">
               <div class="text-xs font-extrabold text-amber-300 leading-tight">⚠ PŘEJEZD (Houkat!)</div>
-              <div class="text-[10px] font-mono text-amber-200/80">km ${pt.km.toFixed(3).replace('.', ',')}</div>
+              <div class="text-[10px] font-mono text-amber-200/80">km ${pt.km.toFixed(3).replace('.', ',')} • ${pt.gps.lat.toFixed(5)}N, ${pt.gps.lon.toFixed(5)}E</div>
             </div>
           `;
         } else if (pt.type === 'limit') {
@@ -910,7 +1006,7 @@
             <div class="w-4 h-4 rounded-full bg-slate-200 text-slate-950 font-extrabold text-[10px] flex items-center justify-center border border-slate-900 shadow">V</div>
             <div class="bg-slate-800/95 border border-slate-500 rounded px-2 py-0.5 ml-2">
               <div class="text-[11px] font-bold text-slate-200 leading-tight">Hranice areálu (5 / 15 km/h)</div>
-              <div class="text-[10px] font-mono text-slate-400">km ${pt.km.toFixed(3).replace('.', ',')}</div>
+              <div class="text-[10px] font-mono text-slate-400">km ${pt.km.toFixed(3).replace('.', ',')} • ${pt.gps.lat.toFixed(5)}N, ${pt.gps.lon.toFixed(5)}E</div>
             </div>
           `;
         } else if (pt.type === 'bumper') {
@@ -918,7 +1014,7 @@
             <div class="w-6 h-2.5 bg-red-600 border border-white rounded-xs shadow"></div>
             <div class="bg-red-950/95 border border-red-500 rounded px-2 py-0.5 ml-2 shadow">
               <div class="text-xs font-extrabold text-red-300 leading-tight">🛑 ZARÁŽEDLO (Šturc)</div>
-              <div class="text-[10px] font-mono text-red-200/80">km ${pt.km.toFixed(3).replace('.', ',')}</div>
+              <div class="text-[10px] font-mono text-red-200/80">km ${pt.km.toFixed(3).replace('.', ',')} • ${pt.gps.lat.toFixed(5)}N, ${pt.gps.lon.toFixed(5)}E</div>
             </div>
           `;
         }
@@ -943,11 +1039,11 @@
 
       // Stav drezíny (ve stanici / na trati)
       const statusText = document.getElementById('markerStatusText');
-      if (state.currentKm <= 0.015) {
+      if (state.currentKm <= 0.012) {
         statusText.textContent = 'SENDRAŽICE';
-      } else if (state.currentKm >= 0.405 && state.currentKm <= 0.425) {
+      } else if (state.currentKm >= STOP_KM - 0.008 && state.currentKm <= STOP_KM + 0.008) {
         statusText.textContent = 'U HŘBITOVA';
-      } else if (state.currentKm > 0.425) {
+      } else if (state.currentKm > STOP_KM + 0.008) {
         statusText.textContent = 'POZOR ŠTURC!';
       } else {
         statusText.textContent = 'JÍZDA PO TRATI';
@@ -980,18 +1076,20 @@
       document.getElementById('sjrDriverName').textContent = train.driver || 'Neurčeno';
       document.getElementById('sjrTraineeName').textContent = train.trainee || 'Bez zácviku';
 
-      // Sestavení řádků SJŘ podle směru vlaku
+      const fmtKm = (val) => val.toFixed(3).replace('.', ',');
+
+      // Sestavení řádků SJŘ podle směru vlaku s vypočtenou kilometráží
       const rows = isOut ? [
-        { km: '0,000', kmNum: 0.000, name: 'Kolín-Sendražice', arr: '—', dep: train.depTime, vmax: '5', note: train.connection, isStation: true },
-        { km: '0,095', kmNum: 0.095, name: 'Hranice areálu KŘD', arr: '|', dep: '|', vmax: '15', note: 'Zvýšení rychlosti na 15 km/h', isStation: false },
-        { km: '0,145', kmNum: 0.145, name: 'Přejezd polní / cyklostezka', arr: '|', dep: '|', vmax: '15', note: 'Dávat výstrahu houkačkou', isStation: false },
-        { km: '0,415', kmNum: 0.415, name: 'Sendražice-Ovčárecká (U Hřbitova)', arr: train.arrTime, dep: '—', vmax: '15', note: 'Výstup a nástup cestujících', isStation: true },
-        { km: '0,440', kmNum: 0.440, name: 'Zarážedlo (konec kusé koleje)', arr: '—', dep: '—', vmax: '0', note: 'Zastavit min. 15 m před šturcem!', isStation: false }
+        { km: fmtKm(0), kmNum: 0.000, name: 'Kolín-Sendražice', arr: '—', dep: train.depTime, vmax: '5', note: train.connection, isStation: true },
+        { km: fmtKm(YARD_LIMIT_KM), kmNum: YARD_LIMIT_KM, name: 'Hranice areálu KŘD', arr: '|', dep: '|', vmax: '15', note: 'Zvýšení rychlosti na 15 km/h', isStation: false },
+        { km: fmtKm(CROSSING_KM), kmNum: CROSSING_KM, name: 'Přejezd polní / cyklostezka', arr: '|', dep: '|', vmax: '15', note: 'Dávat výstrahu houkačkou', isStation: false },
+        { km: fmtKm(STOP_KM), kmNum: STOP_KM, name: 'Sendražice-Ovčárecká (U Hřbitova)', arr: train.arrTime, dep: '—', vmax: '15', note: 'Výstup a nástup cestujících', isStation: true },
+        { km: fmtKm(TRACK_LENGTH_KM), kmNum: TRACK_LENGTH_KM, name: 'Zarážedlo (konec kusé koleje)', arr: '—', dep: '—', vmax: '0', note: 'Zastavit min. 15 m před šturcem!', isStation: false }
       ] : [
-        { km: '0,415', kmNum: 0.415, name: 'Sendražice-Ovčárecká (U Hřbitova)', arr: '—', dep: train.depTime, vmax: '15', note: 'Odjezd směr Sendražice', isStation: true },
-        { km: '0,145', kmNum: 0.145, name: 'Přejezd polní / cyklostezka', arr: '|', dep: '|', vmax: '15', note: 'Dávat výstrahu houkačkou', isStation: false },
-        { km: '0,095', kmNum: 0.095, name: 'Hranice areálu KŘD', arr: '|', dep: '|', vmax: '5', note: 'Snížení rychlosti v areálu na 5 km/h!', isStation: false },
-        { km: '0,000', kmNum: 0.000, name: 'Kolín-Sendražice', arr: train.arrTime, dep: '—', vmax: '5', note: train.connection, isStation: true }
+        { km: fmtKm(STOP_KM), kmNum: STOP_KM, name: 'Sendražice-Ovčárecká (U Hřbitova)', arr: '—', dep: train.depTime, vmax: '15', note: 'Odjezd směr Sendražice', isStation: true },
+        { km: fmtKm(CROSSING_KM), kmNum: CROSSING_KM, name: 'Přejezd polní / cyklostezka', arr: '|', dep: '|', vmax: '15', note: 'Dávat výstrahu houkačkou', isStation: false },
+        { km: fmtKm(YARD_LIMIT_KM), kmNum: YARD_LIMIT_KM, name: 'Hranice areálu KŘD', arr: '|', dep: '|', vmax: '5', note: 'Snížení rychlosti v areálu na 5 km/h!', isStation: false },
+        { km: fmtKm(0), kmNum: 0.000, name: 'Kolín-Sendražice', arr: train.arrTime, dep: '—', vmax: '5', note: train.connection, isStation: true }
       ];
 
       // Zvýraznění aktuálního řádku podle polohy drezíny
@@ -1150,6 +1248,18 @@
       loadState();
       updateClock();
       setInterval(updateClock, 1000);
+
+      // Synchronizace popisků a rozsahu posuvníku podle vypočtené délky trati
+      const maxMeters = Math.round(TRACK_LENGTH_KM * 1000);
+      const simSlider = document.getElementById('simSlider');
+      if (simSlider) simSlider.max = maxMeters;
+      const sliderLabel = document.getElementById('simSliderLabel');
+      if (sliderLabel) sliderLabel.textContent = `Posuv polohy na trati (0,000 – ${TRACK_LENGTH_KM.toFixed(3).replace('.', ',')} km):`;
+      const crossLabel = document.getElementById('simSliderCrossingLabel');
+      if (crossLabel) crossLabel.textContent = `${CROSSING_KM.toFixed(3).replace('.', ',')} Přejezd`;
+      const endLabel = document.getElementById('simSliderEndLabel');
+      if (endLabel) endLabel.textContent = `${TRACK_LENGTH_KM.toFixed(3).replace('.', ',')} Zarážedlo`;
+
       const hintEl = document.getElementById('gpsProtocolHint');
       if (hintEl && window.location.protocol === 'file:') {
         hintEl.textContent = 'Lokální soubor (file://): funguje simulace, pro živé GPS dejte na HTTPS';
